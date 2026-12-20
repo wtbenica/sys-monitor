@@ -521,8 +521,8 @@ const ITEM_COLORS = {
     cpu: '#34aaf5',
     gpu: '#a78bfa',
     ram: '#34d399',
-    swap: '#5eb6f5',
-    disk: '#a78bfa',
+    swap: '#fb923c',
+    disk: '#f472b6',
     upload: '#f4b24d',
     download: '#67c2ba',
 };
@@ -1003,7 +1003,7 @@ class Indicator extends PanelMenu.Button {
     }
 
     _makeDim(label) {
-        label.opacity = 170;
+        label.opacity = 225;
         return label;
     }
 
@@ -1060,13 +1060,15 @@ class Indicator extends PanelMenu.Button {
     _makePopupMetric(key, title, withIo = false) {
         const column = this._makeColumn();
         const top = new St.BoxLayout({x_expand: true, style_class: 'sysmon-metric-row'});
-        top.add_child(makeIcon(this._ext, PANEL_ITEMS[key].icon, 'sysmon-metric-icon', 16));
-        top.add_child(new St.Label({
+        const icon = makeIcon(this._ext, PANEL_ITEMS[key].icon, 'sysmon-metric-icon', 16);
+        top.add_child(icon);
+        const name = new St.Label({
             text: title,
             style_class: 'sysmon-metric-name',
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
-        }));
+        });
+        top.add_child(name);
         const detail = this._makeDim(new St.Label({
             style_class: 'sysmon-metric-detail',
             y_align: Clutter.ActorAlign.CENTER,
@@ -1088,17 +1090,19 @@ class Indicator extends PanelMenu.Button {
             io = this._makeDim(new St.Label({style_class: 'sysmon-metric-detail'}));
             column.add_child(io);
         }
-        return {item: this._addPopupItem(column), detail, value, bar, io};
+        return {item: this._addPopupItem(column), icon, name, detail, value, bar, io};
     }
 
     _buildCpuHistory() {
         const column = this._makeColumn();
         const header = new St.BoxLayout({x_expand: true, style_class: 'sysmon-metric-row'});
-        header.add_child(this._makeDim(new St.Label({
+        this._cpuHistoryTitle = new St.Label({
             text: _('CPU Usage'),
+            style_class: 'sysmon-metric-name',
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
-        })));
+        });
+        header.add_child(this._cpuHistoryTitle);
 
         this._cpuChart = makeCpuTimeline(ITEM_COLORS.cpu);
         this._rangeButtons = [];
@@ -1126,15 +1130,19 @@ class Indicator extends PanelMenu.Button {
 
     _buildNetwork() {
         const column = this._makeColumn();
+        this._netRows = {};
         const makeRow = (key, title) => {
             const row = new St.BoxLayout({x_expand: true, style_class: 'sysmon-metric-row'});
-            row.add_child(makeIcon(this._ext, key, 'sysmon-metric-icon', 16));
-            row.add_child(new St.Label({
+            const icon = makeIcon(this._ext, key, 'sysmon-metric-icon', 16);
+            const name = new St.Label({
                 text: title,
                 style_class: 'sysmon-metric-name',
                 x_expand: true,
                 y_align: Clutter.ActorAlign.CENTER,
-            }));
+            });
+            row.add_child(icon);
+            row.add_child(name);
+            this._netRows[key] = {icon, name};
             const value = new St.Label({
                 text: '0',
                 style_class: 'sysmon-metric-value',
@@ -1186,19 +1194,24 @@ class Indicator extends PanelMenu.Button {
             this._fitBar(group);
 
         // Popup
-        const popupColor = (key, pct) => {
-            if (mono || pct === null)
-                return getMonochromeColor();
-            return this._settings.get_boolean('panel-threshold-colors')
-                ? getThresholdColor(pct)
-                : ITEM_COLORS[key];
-        };
+        // Each section keeps its own colour so it is easy to tell apart.
+        const popupColor = key => mono ? getMonochromeColor() : ITEM_COLORS[key];
+        const tint = (actor, key) => actor.set_style(mono ? null : `color: ${ITEM_COLORS[key]};`);
+        for (const key of Object.keys(this._metrics)) {
+            tint(this._metrics[key].icon, key);
+            tint(this._metrics[key].name, key);
+        }
+        tint(this._cpuHistoryTitle, 'cpu');
+        for (const key of ['upload', 'download']) {
+            tint(this._netRows[key].icon, key);
+            tint(this._netRows[key].name, key);
+        }
         const setMetric = (key, pct, detail) => {
             const metric = this._metrics[key];
             metric.value.set_text(pct === null ? '—' : `${pct}%`);
             metric.detail.set_text(detail ?? '');
             metric.bar._value = pct ?? 0;
-            metric.bar._color = popupColor(key, pct);
+            metric.bar._color = popupColor(key);
             metric.bar.queue_repaint();
         };
         setMetric('cpu', cpu, this._formatCpuTemp(cpuTemp));
