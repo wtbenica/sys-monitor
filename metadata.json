@@ -1,7 +1,7 @@
 {
   "name": "System Monitor",
   "description": "CPU, GPU, RAM, Swap, Disk and Network metrics in your panel",
-  "uuid": "sysmonitor@talhasiddique7",
+  "uuid": "sysmonitor@wtbenica",
   "settings-schema": "org.gnome.shell.extensions.sysmon",
   "gettext-domain": "sysmonitor@talhasiddique7",
   "shell-version": [
