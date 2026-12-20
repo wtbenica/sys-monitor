@@ -201,10 +201,9 @@ Open **Extensions → System Monitor → Settings** to customize:
 | Open preferences on right-click | Open the settings window from the panel indicator | Enabled |
 | Monochrome mode | Use one neutral color instead of status colors | Disabled |
 | Color-code panel values | Turn panel values orange and red as usage rises; when off, each item keeps its own color | Enabled |
-| Show values | Show numbers next to panel indicators | Enabled |
+| Readout | What the panel shows for each measurement: value, usage bar, value and bar, graph over time, or value and graph | Value |
 | Show dividers | Draw a thin line between panel items | Enabled |
 | Panel display (per item) | Show each item as an icon, text, or both | Icon |
-| Usage bar (per item) | Show a thin usage bar under the CPU, GPU, RAM, Swap or Disk item | Disabled |
 | Panel: CPU | Display CPU usage in the panel | Enabled |
 | Panel: GPU | Display GPU usage in the panel when supported | Disabled |
 | Panel: RAM | Display RAM usage in the panel | Enabled |

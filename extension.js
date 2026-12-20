@@ -585,11 +585,6 @@ function noEllipsis(label) {
 // look text-sized.
 const PANEL_ICON_TO_LINE_RATIO = 1.3;
 
-function getPanelIconSize(actor) {
-    const [, height] = actor.get_preferred_height(-1);
-    return height > 0 ? Math.round(height * PANEL_ICON_TO_LINE_RATIO) : 16;
-}
-
 const PANEL_ITEMS = {
     cpu: {setting: 'cpu', icon: 'cpu', bar: true},
     ram: {setting: 'ram', icon: 'ram', bar: true},
@@ -615,19 +610,19 @@ function getPanelLabel(key) {
 
 // Settings that change what the indicator shows.
 const INDICATOR_SETTINGS = [
-    'monochrome-mode', 'panel-threshold-colors', 'panel-show-values', 'panel-show-dividers',
+    'monochrome-mode', 'panel-threshold-colors', 'panel-readout', 'panel-show-dividers',
     'network-units', 'temperature-unit',
     'show-cpu', 'show-gpu', 'show-ram', 'show-swap', 'show-disk', 'show-network',
     'popup-show-cpu', 'popup-show-thermal', 'popup-show-ram', 'popup-show-gpu',
     'popup-show-swap', 'popup-show-disk', 'popup-show-network',
     'panel-cpu-display', 'panel-gpu-display', 'panel-ram-display', 'panel-swap-display',
     'panel-disk-display', 'panel-network-display',
-    'panel-cpu-bar', 'panel-gpu-bar', 'panel-ram-bar', 'panel-swap-bar', 'panel-disk-bar',
 ];
 
 // ── Charts and usage bars ──────────────────────────────────────────────────
 
 const CHART_POINTS = 28;
+const PANEL_GRAPH_POINTS = 30;
 
 function rgbaFromHex(hex, alpha = 1) {
     const clean = hex.replace('#', '');
@@ -647,8 +642,10 @@ function pushChartHistory(canvas, value) {
 }
 
 // A thin usage bar drawn at whatever width it is given.
-function makeUsageBar(height) {
-    const bar = new St.DrawingArea({height, x_expand: true, x_align: Clutter.ActorAlign.FILL});
+function makeUsageBar(height, inline = false) {
+    const bar = new St.DrawingArea(inline
+        ? {height, y_align: Clutter.ActorAlign.CENTER}
+        : {height, x_expand: true, x_align: Clutter.ActorAlign.FILL});
     bar._value = 0;
     bar._color = '#8bd889';
     bar.connect('repaint', area => {
@@ -675,6 +672,48 @@ function makeUsageBar(height) {
         cr.$dispose();
     });
     return bar;
+}
+
+// A small line graph of recent values. Percentages use a fixed 0-100 scale;
+// network speeds scale to the largest recent value.
+function makePanelGraph(fixedScale) {
+    const canvas = new St.DrawingArea({y_align: Clutter.ActorAlign.CENTER});
+    canvas._history = [];
+    canvas._color = '#8bd889';
+    canvas._fixedScale = fixedScale;
+    canvas.connect('repaint', area => {
+        const cr = area.get_context();
+        const width = area.get_width();
+        const height = area.get_height();
+        const history = canvas._history;
+        if (width > 0 && height > 0) {
+            const [r, g, b] = rgbaFromHex(canvas._color);
+            cr.setSourceRGBA(0.5, 0.5, 0.5, 0.28);
+            cr.rectangle(0, height - 1, width, 1);
+            cr.fill();
+            if (history.length > 1) {
+                const max = canvas._fixedScale ? 100 : Math.max(...history, 1);
+                const step = width / (PANEL_GRAPH_POINTS - 1);
+                const xAt = i => width - (history.length - 1 - i) * step;
+                const yAt = i => 1 + (height - 3) * (1 - Math.min(history[i], max) / max);
+                cr.moveTo(xAt(0), height - 1);
+                for (let i = 0; i < history.length; i++)
+                    cr.lineTo(xAt(i), yAt(i));
+                cr.lineTo(width, height - 1);
+                cr.closePath();
+                cr.setSourceRGBA(r, g, b, 0.25);
+                cr.fill();
+                cr.moveTo(xAt(0), yAt(0));
+                for (let i = 1; i < history.length; i++)
+                    cr.lineTo(xAt(i), yAt(i));
+                cr.setSourceRGBA(r, g, b, 1);
+                cr.setLineWidth(1.5);
+                cr.stroke();
+            }
+        }
+        cr.$dispose();
+    });
+    return canvas;
 }
 
 function makeWaveChart(color, height = 36) {
@@ -841,18 +880,24 @@ class Indicator extends PanelMenu.Button {
             style_class: `sysmon-panel-value${def.setting === 'network' ? ' sysmon-panel-net-value' : ''}`,
             y_align: Clutter.ActorAlign.CENTER,
         }));
+        const inlineBar = def.bar ? makeUsageBar(4, true) : null;
+        const graph = makePanelGraph(def.bar);
         row.add_child(icon);
         row.add_child(label);
         row.add_child(value);
+        if (inlineBar)
+            row.add_child(inlineBar);
+        row.add_child(graph);
         box.add_child(row);
 
-        let bar = null;
-        if (def.bar) {
-            bar = makeUsageBar(3);
-            bar.visible = false;
-            box.add_child(bar);
-        }
+        // A bar under the row, as wide as the row.
+        const underBar = def.bar ? makeUsageBar(3) : null;
+        if (underBar)
+            box.add_child(underBar);
         item.add_child(box);
+
+        const group = {key, def, item, divider, row, icon, label, value, inlineBar, underBar, graph, color: null};
+        icon.connect('notify::icon-size', () => this._fitBar(group));
 
         for (const text of [label, value]) {
             // Measure after the new style has been applied to the label; during
@@ -863,11 +908,7 @@ class Indicator extends PanelMenu.Button {
                     return;
                 pendingSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     pendingSource = 0;
-                    const size = getPanelIconSize(text);
-                    if (size !== icon._panelIconSize) {
-                        icon._panelIconSize = size;
-                        icon.set_icon_size(size);
-                    }
+                    this._sizePanelWidgets(group, text);
                     return GLib.SOURCE_REMOVE;
                 });
             });
@@ -878,20 +919,35 @@ class Indicator extends PanelMenu.Button {
             });
         }
 
-        const group = {key, def, item, divider, row, icon, label, value, bar, color: null};
-        // Fit the bar once the icon has its final size.
-        icon.connect('notify::icon-size', () => this._fitBar(group));
         return group;
+    }
+
+    // Size the icon, inline bar and graph from the label's line height.
+    _sizePanelWidgets(group, text) {
+        const [, lineHeight] = text.get_preferred_height(-1);
+        if (!(lineHeight > 0))
+            return;
+        const iconSize = Math.round(lineHeight * PANEL_ICON_TO_LINE_RATIO);
+        if (iconSize !== group.icon._panelIconSize) {
+            group.icon._panelIconSize = iconSize;
+            group.icon.set_icon_size(iconSize);
+        }
+        if (group.inlineBar) {
+            group.inlineBar.set_width(Math.round(lineHeight * 3));
+            group.inlineBar.set_height(Math.max(3, Math.round(lineHeight * 0.3)));
+        }
+        group.graph.set_width(Math.round(lineHeight * 3.5));
+        group.graph.set_height(Math.round(lineHeight));
     }
 
     // The bar is as wide as the icon, label and value above it.
     _fitBar(group) {
-        if (!group.bar)
+        if (!group.underBar)
             return;
         const [, natural] = group.row.get_preferred_width(-1);
         const width = Math.round(natural);
-        if (width !== group.bar.width)
-            group.bar.set_width(width);
+        if (width !== group.underBar.width)
+            group.underBar.set_width(width);
     }
 
     _applyPanelColor(group, pct) {
@@ -909,11 +965,24 @@ class Indicator extends PanelMenu.Button {
             for (const actor of [group.icon, group.label, group.value])
                 actor.set_style(`color: ${color};`);
         }
-        if (group.bar) {
-            group.bar._color = color;
-            group.bar._value = pct ?? 0;
-            group.bar.queue_repaint();
+        for (const bar of [group.inlineBar, group.underBar]) {
+            if (bar) {
+                bar._color = color;
+                bar._value = pct ?? 0;
+                bar.queue_repaint();
+            }
         }
+        group.graph._color = color;
+        group.graph.queue_repaint();
+    }
+
+    _pushGraph(group, value) {
+        if (value === null || value === undefined)
+            return;
+        group.graph._history.push(Math.max(0, value));
+        while (group.graph._history.length > PANEL_GRAPH_POINTS)
+            group.graph._history.shift();
+        group.graph.queue_repaint();
     }
 
     // ── Popup (stock GNOME menu items) ─────────────────────────────────────
@@ -1106,6 +1175,13 @@ class Indicator extends PanelMenu.Button {
             this._groups.upload.value.set_text(_formatSpeed(net.upKB, this._settings));
             this._groups.download.value.set_text(_formatSpeed(net.downKB, this._settings));
         }
+        this._pushGraph(this._groups.cpu, cpu);
+        this._pushGraph(this._groups.gpu, gpu);
+        this._pushGraph(this._groups.ram, mem.ramPct);
+        this._pushGraph(this._groups.swap, mem.swapPct);
+        this._pushGraph(this._groups.disk, disk ? disk.diskPct : null);
+        this._pushGraph(this._groups.upload, net?.upKB);
+        this._pushGraph(this._groups.download, net?.downKB);
         for (const group of Object.values(this._groups))
             this._fitBar(group);
 
@@ -1174,7 +1250,7 @@ class Indicator extends PanelMenu.Button {
     }
 
     _syncVisibility() {
-        const showValues = this._settings.get_boolean('panel-show-values');
+        const readout = this._settings.get_string('panel-readout');
         const showDividers = this._settings.get_boolean('panel-show-dividers');
         let anyBefore = false;
         for (const key of PANEL_ORDER) {
@@ -1185,9 +1261,35 @@ class Indicator extends PanelMenu.Button {
             group.item.visible = visible;
             group.icon.visible = mode !== 'text';
             group.label.visible = mode !== 'icon';
-            group.value.visible = showValues;
-            if (group.bar)
-                group.bar.visible = this._settings.get_boolean(`panel-${setting}-bar`);
+            // Network speeds have no usage bar, so they fall back to their value.
+            let showValue = true;
+            let inlineBar = false;
+            let underBar = false;
+            let graph = false;
+            switch (readout) {
+            case 'bar':
+                if (group.def.bar) {
+                    showValue = false;
+                    inlineBar = true;
+                }
+                break;
+            case 'value-bar':
+                underBar = group.def.bar;
+                break;
+            case 'graph':
+                showValue = false;
+                graph = true;
+                break;
+            case 'value-graph':
+                graph = true;
+                break;
+            }
+            group.value.visible = showValue;
+            if (group.inlineBar)
+                group.inlineBar.visible = inlineBar;
+            if (group.underBar)
+                group.underBar.visible = underBar;
+            group.graph.visible = graph;
             group.divider.visible = showDividers && anyBefore;
             anyBefore = anyBefore || visible;
         }

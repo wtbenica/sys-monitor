@@ -71,6 +71,45 @@
       <default>true</default>
       <summary>Color panel values by usage level</summary>
     </key>
+    <key name="panel-readout" type="s">
+      <default>'value'</default>
+      <summary>What the panel shows for each measurement</summary>
+      <description>One of value, bar, value-bar, graph or value-graph.</description>
+    </key>
+    <key name="panel-show-dividers" type="b">
+      <default>true</default>
+      <summary>Show dividers between panel items</summary>
+    </key>
+    <key name="panel-cpu-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the cpu item as an icon, text, or both</summary>
+      <description>One of icon, text or both.</description>
+    </key>
+    <key name="panel-gpu-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the gpu item as an icon, text, or both</summary>
+      <description>One of icon, text or both.</description>
+    </key>
+    <key name="panel-ram-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the ram item as an icon, text, or both</summary>
+      <description>One of icon, text or both.</description>
+    </key>
+    <key name="panel-swap-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the swap item as an icon, text, or both</summary>
+      <description>One of icon, text or both.</description>
+    </key>
+    <key name="panel-disk-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the disk item as an icon, text, or both</summary>
+      <description>One of icon, text or both.</description>
+    </key>
+    <key name="panel-network-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the network item as an icon, text, or both</summary>
+      <description>One of icon, text or both.</description>
+    </key>
     <key name="panel-text-labels" type="b">
       <default>false</default>
       <summary>Use text labels instead of panel icons</summary>

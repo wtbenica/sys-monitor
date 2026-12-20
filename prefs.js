@@ -19,27 +19,33 @@ function addStringRow(group, settings, key, title, subtitle, choices) {
             settings.set_string(key, choice[0]);
     });
     group.add(row);
+    return row;
 }
 
 function getDisplayChoices() {
     return [['icon', _('Icon')], ['text', _('Text')], ['both', _('Icon and text')]];
 }
 
-// Each row is ['switch', key, title, subtitle] or ['combo', key, title, subtitle, choices].
+// Each row is ['switch', key, title, subtitle, null, dependsOn] or
+// ['combo', key, title, subtitle, choices, dependsOn]. A row with dependsOn is
+// greyed out while that boolean setting is off.
 function addResourcePage(window, settings, title, iconName, rows) {
     const page = new Adw.PreferencesPage({title, icon_name: iconName});
     const group = new Adw.PreferencesGroup({
         title: _('%s Settings').replace('%s', title),
         description: _('Choose where and how this resource is displayed.'),
     });
-    for (const [type, key, rowTitle, subtitle, choices] of rows) {
+    for (const [type, key, rowTitle, subtitle, choices, dependsOn] of rows) {
+        let row;
         if (type === 'combo') {
-            addStringRow(group, settings, key, rowTitle, subtitle, choices);
-            continue;
+            row = addStringRow(group, settings, key, rowTitle, subtitle, choices);
+        } else {
+            row = new Adw.SwitchRow({title: rowTitle, subtitle});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            group.add(row);
         }
-        const row = new Adw.SwitchRow({title: rowTitle, subtitle});
-        settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
-        group.add(row);
+        if (dependsOn)
+            settings.bind(dependsOn, row, 'sensitive', Gio.SettingsBindFlags.GET);
     }
     page.add(group);
     window.add(page);
@@ -135,12 +141,15 @@ export default class SysMonPreferences extends ExtensionPreferences {
             title: _('Panel'),
             description: _('Choose what the panel shows. Icons, text and usage bars are set per item on its own page.'),
         });
-        const valuesRow = new Adw.SwitchRow({
-            title: _('Show values'),
-            subtitle: _('Show the percentage or speed next to each item.'),
-        });
-        settings.bind('panel-show-values', valuesRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        panelGroup.add(valuesRow);
+        const readoutRow = addStringRow(panelGroup, settings, 'panel-readout', _('Readout'),
+            _('What the panel shows for each measurement. Network speeds have no usage bar, so they show their value instead.'),
+            [
+                ['value', _('Value')],
+                ['bar', _('Usage bar')],
+                ['value-bar', _('Value and usage bar')],
+                ['graph', _('Graph over time')],
+                ['value-graph', _('Value and graph')],
+            ]);
         const dividersRow = new Adw.SwitchRow({
             title: _('Show dividers'),
             subtitle: _('Draw a thin line between panel items.'),
@@ -148,35 +157,41 @@ export default class SysMonPreferences extends ExtensionPreferences {
         settings.bind('panel-show-dividers', dividersRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         panelGroup.add(dividersRow);
         globalPage.add(panelGroup);
+
+        // The panel options only matter while at least one item is in the panel.
+        const panelKeys = ['show-cpu', 'show-gpu', 'show-ram', 'show-swap', 'show-disk', 'show-network'];
+        const syncPanelRows = () => {
+            const any = panelKeys.some(key => settings.get_boolean(key));
+            readoutRow.sensitive = any;
+            dividersRow.sensitive = any;
+        };
+        for (const key of panelKeys)
+            settings.connect(`changed::${key}`, syncPanelRows);
+        syncPanelRows();
         window.add(globalPage);
 
         const display = key => ['combo', `panel-${key}-display`, _('Panel display'),
-            _('Show an icon, a text label, or both in the panel.'), getDisplayChoices()];
-        const bar = (key, subtitle) => ['switch', `panel-${key}-bar`, _('Usage bar'), subtitle];
+            _('Show an icon, a text label, or both in the panel.'), getDisplayChoices(), `show-${key}`];
 
         addResourcePage(window, settings, _('CPU'), 'org.gnome.SystemMonitor-symbolic', [
             ['switch', 'show-cpu', _('Panel indicator'), _('Show CPU usage in the panel.')],
             display('cpu'),
-            bar('cpu', _('Show a thin usage bar under the CPU item in the panel.')),
             ['switch', 'popup-show-cpu', _('Popup details'), _('Show CPU usage and history in the popup.')],
-            ['switch', 'popup-show-thermal', _('Popup temperature'), _('Show CPU temperature in the popup when a sensor is available.')],
+            ['switch', 'popup-show-thermal', _('Popup temperature'), _('Show CPU temperature in the popup when a sensor is available.'), null, 'popup-show-cpu'],
         ]);
         addResourcePage(window, settings, _('GPU'), 'video-display-symbolic', [
             ['switch', 'show-gpu', _('Panel indicator'), _('Show GPU usage in the panel when supported.')],
             display('gpu'),
-            bar('gpu', _('Show a thin usage bar under the GPU item in the panel.')),
             ['switch', 'popup-show-gpu', _('Popup details'), _('Show GPU load in the popup when supported.')],
         ]);
         addResourcePage(window, settings, _('RAM'), 'computer-symbolic', [
             ['switch', 'show-ram', _('Panel indicator'), _('Show memory usage in the panel.')],
             display('ram'),
-            bar('ram', _('Show a thin usage bar under the RAM item in the panel.')),
             ['switch', 'popup-show-ram', _('Popup details'), _('Show memory usage in the popup.')],
         ]);
         addResourcePage(window, settings, _('Swap'), 'media-floppy-symbolic', [
             ['switch', 'show-swap', _('Panel indicator'), _('Show swap usage in the panel.')],
             display('swap'),
-            bar('swap', _('Show a thin usage bar under the Swap item in the panel.')),
             ['switch', 'popup-show-swap', _('Popup details'), _('Show swap usage in the popup.')],
         ]);
         addResourcePage(window, settings, _('Network'), 'network-wired-symbolic', [
@@ -187,7 +202,6 @@ export default class SysMonPreferences extends ExtensionPreferences {
         addResourcePage(window, settings, _('Disk'), 'drive-harddisk-symbolic', [
             ['switch', 'show-disk', _('Panel indicator'), _('Show root filesystem usage in the panel.')],
             display('disk'),
-            bar('disk', _('Show a thin usage bar under the Disk item in the panel.')),
             ['switch', 'popup-show-disk', _('Popup details'), _('Show disk capacity and usage in the popup.')],
         ]);
 

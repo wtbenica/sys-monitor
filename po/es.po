@@ -698,3 +698,27 @@ msgstr "Muestra una barra de uso fina bajo el elemento de disco en el panel."
 #: prefs.js
 msgid "Choose what the panel shows. Icons, text and usage bars are set per item on its own page."
 msgstr "Elige qué muestra el panel. Los iconos, el texto y las barras de uso se ajustan en la página de cada elemento."
+
+#: prefs.js
+msgid "Readout"
+msgstr "Indicador"
+
+#: prefs.js
+msgid "What the panel shows for each measurement. Network speeds have no usage bar, so they show their value instead."
+msgstr "Qué muestra el panel para cada medición. Las velocidades de red no tienen barra de uso, así que muestran su valor."
+
+#: prefs.js
+msgid "Value"
+msgstr "Valor"
+
+#: prefs.js
+msgid "Value and usage bar"
+msgstr "Valor y barra de uso"
+
+#: prefs.js
+msgid "Graph over time"
+msgstr "Gráfico a lo largo del tiempo"
+
+#: prefs.js
+msgid "Value and graph"
+msgstr "Valor y gráfico"

@@ -65,7 +65,7 @@ else
     pass "Panel text has no fixed widths"
 fi
 require_pattern "$ROOT_DIR/extension.js" 'EllipsizeMode\.NONE' "Panel text never ellipsizes"
-require_pattern "$ROOT_DIR/extension.js" 'getPanelIconSize' "Panel icons are sized from the text"
+require_pattern "$ROOT_DIR/extension.js" '_sizePanelWidgets' "Panel icons are sized from the text"
 require_pattern "$ROOT_DIR/stylesheet.css" 'sysmon-panel-value \{ min-width: [0-9.]+em' "Panel values use an em minimum width"
 if grep -Eq 'font-(size|family):' <(sed -n '/Panel indicator/,/Popup:/p' "$ROOT_DIR/stylesheet.css"); then
     fail "Panel text inherits the panel font"
@@ -74,19 +74,15 @@ else
 fi
 
 # Per-item panel settings.
-for key in panel-show-values panel-show-dividers panel-threshold-colors monochrome-mode network-units temperature-unit; do
+for key in panel-readout panel-show-dividers panel-threshold-colors monochrome-mode network-units temperature-unit; do
     require_pattern "$SCHEMA" "name=\"${key}\"" "Setting ${key} is defined"
 done
 for item in cpu gpu ram swap disk network; do
     require_pattern "$SCHEMA" "name=\"panel-${item}-display\"" "Setting panel-${item}-display is defined"
     require_pattern "$ROOT_DIR/prefs.js" "display\\('${item}'\\)" "Preferences expose panel-${item}-display"
 done
-for item in cpu gpu ram swap disk; do
-    require_pattern "$SCHEMA" "name=\"panel-${item}-bar\"" "Setting panel-${item}-bar is defined"
-    require_pattern "$ROOT_DIR/prefs.js" "bar\\('${item}'" "Preferences expose panel-${item}-bar"
-done
 require_pattern "$ROOT_DIR/prefs.js" "panel-show-dividers" "Preferences expose dividers"
-require_pattern "$ROOT_DIR/prefs.js" "panel-show-values" "Preferences expose values"
+require_pattern "$ROOT_DIR/prefs.js" "panel-readout" "Preferences expose the readout"
 
 # Lifecycle.
 require_pattern "$ROOT_DIR/extension.js" 'for \(const indicator of this\._indicators\)' "Indicators are destroyed on disable"
