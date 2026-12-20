@@ -989,6 +989,8 @@ class Indicator extends PanelMenu.Button {
 
     _addPopupItem(content) {
         const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+        // Non-interactive rows are styled as disabled (greyed text); these are just informational.
+        item.remove_style_pseudo_class('insensitive');
         item.add_child(content);
         this.menu.addMenuItem(item);
         return item;
@@ -1003,7 +1005,7 @@ class Indicator extends PanelMenu.Button {
     }
 
     _makeDim(label) {
-        label.opacity = 225;
+        label.opacity = 255;
         return label;
     }
 
