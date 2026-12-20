@@ -21,13 +21,22 @@ function addStringRow(group, settings, key, title, subtitle, choices) {
     group.add(row);
 }
 
+function getDisplayChoices() {
+    return [['icon', _('Icon')], ['text', _('Text')], ['both', _('Icon and text')]];
+}
+
+// Each row is ['switch', key, title, subtitle] or ['combo', key, title, subtitle, choices].
 function addResourcePage(window, settings, title, iconName, rows) {
     const page = new Adw.PreferencesPage({title, icon_name: iconName});
     const group = new Adw.PreferencesGroup({
         title: _('%s Settings').replace('%s', title),
-        description: _('Choose where this resource is displayed.'),
+        description: _('Choose where and how this resource is displayed.'),
     });
-    for (const [key, rowTitle, subtitle] of rows) {
+    for (const [type, key, rowTitle, subtitle, choices] of rows) {
+        if (type === 'combo') {
+            addStringRow(group, settings, key, rowTitle, subtitle, choices);
+            continue;
+        }
         const row = new Adw.SwitchRow({title: rowTitle, subtitle});
         settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(row);
@@ -98,7 +107,7 @@ export default class SysMonPreferences extends ExtensionPreferences {
 
         const appearanceGroup = new Adw.PreferencesGroup({
             title: _('Appearance'),
-            description: _('Adjust how values are formatted and displayed in the panel and popup.'),
+            description: _('Adjust colors and how values are formatted in the panel and popup.'),
         });
         const monochromeRow = new Adw.SwitchRow({
             title: _('Monochrome mode'),
@@ -114,65 +123,72 @@ export default class SysMonPreferences extends ExtensionPreferences {
         settings.bind('panel-threshold-colors', thresholdRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(thresholdRow);
 
-        const compactRow = new Adw.SwitchRow({
-            title: _('Compact Mode'),
-            subtitle: _('Reduce popup spacing and condense the pill panel to icons and values.'),
-        });
-        settings.bind('compact-mode', compactRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        appearanceGroup.add(compactRow);
-        const pillStyleRow = new Adw.SwitchRow({
-            title: _('Pill Style'),
-            subtitle: _('Show panel metrics in a glass pill with labels, dividers and usage bars.'),
-        });
-        settings.bind('pill-style', pillStyleRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        appearanceGroup.add(pillStyleRow);
-        addStringRow(appearanceGroup, settings, 'theme', _('Theme'),
-            _('Follow the desktop color scheme or force one appearance.'),
-            [['auto', _('Automatic')], ['dark', _('Dark')], ['light', _('Light')]]);
         addStringRow(appearanceGroup, settings, 'network-units', _('Network Units'),
             _('Choose how upload and download speeds are formatted.'),
             [['auto', _('Automatic')], ['kbps', _('KB/s')], ['mbps', _('MB/s')]]);
         addStringRow(appearanceGroup, settings, 'temperature-unit', _('Temperature Unit'),
             _('Choose Celsius or Fahrenheit for CPU temperature.'),
             [['celsius', _('Celsius')], ['fahrenheit', _('Fahrenheit')]]);
-        const panelLabelsRow = new Adw.SwitchRow({
-            title: _('Use text labels in the panel'),
-            subtitle: _('Replace metric icons with CPU, RAM, and network labels. Pill Style always shows labels.'),
-        });
-        settings.bind('panel-text-labels', panelLabelsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        // Pill Style always shows labels, so this switch has no effect while it is on.
-        settings.bind('pill-style', panelLabelsRow, 'sensitive',
-            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        appearanceGroup.add(panelLabelsRow);
         globalPage.add(appearanceGroup);
+
+        const panelGroup = new Adw.PreferencesGroup({
+            title: _('Panel'),
+            description: _('Choose what the panel shows. Icons, text and usage bars are set per item on its own page.'),
+        });
+        const valuesRow = new Adw.SwitchRow({
+            title: _('Show values'),
+            subtitle: _('Show the percentage or speed next to each item.'),
+        });
+        settings.bind('panel-show-values', valuesRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        panelGroup.add(valuesRow);
+        const dividersRow = new Adw.SwitchRow({
+            title: _('Show dividers'),
+            subtitle: _('Draw a thin line between panel items.'),
+        });
+        settings.bind('panel-show-dividers', dividersRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        panelGroup.add(dividersRow);
+        globalPage.add(panelGroup);
         window.add(globalPage);
 
+        const display = key => ['combo', `panel-${key}-display`, _('Panel display'),
+            _('Show an icon, a text label, or both in the panel.'), getDisplayChoices()];
+        const bar = (key, subtitle) => ['switch', `panel-${key}-bar`, _('Usage bar'), subtitle];
+
         addResourcePage(window, settings, _('CPU'), 'org.gnome.SystemMonitor-symbolic', [
-            ['show-cpu', _('Panel indicator'), _('Show CPU usage in the panel.')],
-            ['popup-show-cpu', _('Popup details'), _('Show CPU usage, temperature, and history in the popup.')],
+            ['switch', 'show-cpu', _('Panel indicator'), _('Show CPU usage in the panel.')],
+            display('cpu'),
+            bar('cpu', _('Show a thin usage bar under the CPU item in the panel.')),
+            ['switch', 'popup-show-cpu', _('Popup details'), _('Show CPU usage and history in the popup.')],
+            ['switch', 'popup-show-thermal', _('Popup temperature'), _('Show CPU temperature in the popup when a sensor is available.')],
         ]);
         addResourcePage(window, settings, _('GPU'), 'video-display-symbolic', [
-            ['show-gpu', _('Panel indicator'), _('Show GPU usage in the panel when supported.')],
-            ['popup-show-gpu', _('Popup details'), _('Show GPU load and history in the popup when supported.')],
+            ['switch', 'show-gpu', _('Panel indicator'), _('Show GPU usage in the panel when supported.')],
+            display('gpu'),
+            bar('gpu', _('Show a thin usage bar under the GPU item in the panel.')),
+            ['switch', 'popup-show-gpu', _('Popup details'), _('Show GPU load in the popup when supported.')],
         ]);
         addResourcePage(window, settings, _('RAM'), 'computer-symbolic', [
-            ['show-ram', _('Panel indicator'), _('Show memory usage in the panel.')],
-            ['popup-show-ram', _('Popup details'), _('Show memory usage and history in the popup.')],
+            ['switch', 'show-ram', _('Panel indicator'), _('Show memory usage in the panel.')],
+            display('ram'),
+            bar('ram', _('Show a thin usage bar under the RAM item in the panel.')),
+            ['switch', 'popup-show-ram', _('Popup details'), _('Show memory usage in the popup.')],
         ]);
         addResourcePage(window, settings, _('Swap'), 'media-floppy-symbolic', [
-            ['show-swap', _('Panel indicator'), _('Show swap usage in the panel.')],
-            ['popup-show-swap', _('Popup details'), _('Show swap usage and history in the popup.')],
+            ['switch', 'show-swap', _('Panel indicator'), _('Show swap usage in the panel.')],
+            display('swap'),
+            bar('swap', _('Show a thin usage bar under the Swap item in the panel.')),
+            ['switch', 'popup-show-swap', _('Popup details'), _('Show swap usage in the popup.')],
         ]);
         addResourcePage(window, settings, _('Network'), 'network-wired-symbolic', [
-            ['show-network', _('Panel indicator'), _('Show upload and download speeds in the panel.')],
-            ['popup-show-network', _('Popup details'), _('Show upload and download history in the popup.')],
-        ]);
-        addResourcePage(window, settings, _('Thermal'), 'temperature-symbolic', [
-            ['popup-show-thermal', _('Popup details'), _('Show CPU temperature in the popup when a sensor is available.')],
+            ['switch', 'show-network', _('Panel indicator'), _('Show upload and download speeds in the panel.')],
+            display('network'),
+            ['switch', 'popup-show-network', _('Popup details'), _('Show upload and download speeds and history in the popup.')],
         ]);
         addResourcePage(window, settings, _('Disk'), 'drive-harddisk-symbolic', [
-            ['show-disk', _('Panel indicator'), _('Show root filesystem usage in the panel.')],
-            ['popup-show-disk', _('Popup details'), _('Show disk capacity and usage in the popup.')],
+            ['switch', 'show-disk', _('Panel indicator'), _('Show root filesystem usage in the panel.')],
+            display('disk'),
+            bar('disk', _('Show a thin usage bar under the Disk item in the panel.')),
+            ['switch', 'popup-show-disk', _('Popup details'), _('Show disk capacity and usage in the popup.')],
         ]);
 
         const metadata = this.metadata;

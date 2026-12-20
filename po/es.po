@@ -606,3 +606,95 @@ msgstr "Colorear los valores del panel por nivel"
 #: prefs.js prefsLegacy.js
 msgid "Turn values orange and red as usage rises. When off, each item keeps its own color."
 msgstr "Los valores pasan a naranja y rojo al subir el uso. Si está desactivado, cada elemento conserva su propio color."
+
+#: prefs.js
+msgid "Icon"
+msgstr "Icono"
+
+#: prefs.js
+msgid "Text"
+msgstr "Texto"
+
+#: prefs.js
+msgid "Icon and text"
+msgstr "Icono y texto"
+
+#: prefs.js
+msgid "Choose where and how this resource is displayed."
+msgstr "Elige dónde y cómo se muestra este recurso."
+
+#: prefs.js
+msgid "Adjust colors and how values are formatted in the panel and popup."
+msgstr "Ajusta los colores y el formato de los valores en el panel y el desplegable."
+
+#: prefs.js
+msgid "Show the percentage or speed next to each item."
+msgstr "Muestra el porcentaje o la velocidad junto a cada elemento."
+
+#: prefs.js
+msgid "Show dividers"
+msgstr "Mostrar separadores"
+
+#: prefs.js
+msgid "Draw a thin line between panel items."
+msgstr "Dibuja una línea fina entre los elementos del panel."
+
+#: prefs.js
+msgid "Panel display"
+msgstr "Visualización en el panel"
+
+#: prefs.js
+msgid "Show an icon, a text label, or both in the panel."
+msgstr "Muestra un icono, una etiqueta de texto o ambos en el panel."
+
+#: prefs.js
+msgid "Usage bar"
+msgstr "Barra de uso"
+
+#: prefs.js
+msgid "Show a thin usage bar under the CPU item in the panel."
+msgstr "Muestra una barra de uso fina bajo el elemento de CPU en el panel."
+
+#: prefs.js
+msgid "Show CPU usage and history in the popup."
+msgstr "Muestra el uso y el historial de la CPU en el desplegable."
+
+#: prefs.js
+msgid "Popup temperature"
+msgstr "Temperatura en el desplegable"
+
+#: prefs.js
+msgid "Show a thin usage bar under the GPU item in the panel."
+msgstr "Muestra una barra de uso fina bajo el elemento de GPU en el panel."
+
+#: prefs.js
+msgid "Show GPU load in the popup when supported."
+msgstr "Muestra la carga de la GPU en el desplegable cuando es compatible."
+
+#: prefs.js
+msgid "Show a thin usage bar under the RAM item in the panel."
+msgstr "Muestra una barra de uso fina bajo el elemento de RAM en el panel."
+
+#: prefs.js
+msgid "Show memory usage in the popup."
+msgstr "Muestra el uso de memoria en el desplegable."
+
+#: prefs.js
+msgid "Show a thin usage bar under the Swap item in the panel."
+msgstr "Muestra una barra de uso fina bajo el elemento de Swap en el panel."
+
+#: prefs.js
+msgid "Show swap usage in the popup."
+msgstr "Muestra el uso de swap en el desplegable."
+
+#: prefs.js
+msgid "Show upload and download speeds and history in the popup."
+msgstr "Muestra las velocidades de subida y bajada y su historial en el desplegable."
+
+#: prefs.js
+msgid "Show a thin usage bar under the Disk item in the panel."
+msgstr "Muestra una barra de uso fina bajo el elemento de disco en el panel."
+
+#: prefs.js
+msgid "Choose what the panel shows. Icons, text and usage bars are set per item on its own page."
+msgstr "Elige qué muestra el panel. Los iconos, el texto y las barras de uso se ajustan en la página de cada elemento."

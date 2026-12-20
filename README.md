@@ -201,11 +201,10 @@ Open **Extensions → System Monitor → Settings** to customize:
 | Open preferences on right-click | Open the settings window from the panel indicator | Enabled |
 | Monochrome mode | Use one neutral color instead of status colors | Disabled |
 | Color-code panel values | Turn panel values orange and red as usage rises; when off, each item keeps its own color | Enabled |
-| Compact Mode | Reduce popup spacing and card styling | Disabled |
-| Pill Style | Show panel metrics in a glass pill with labels, dividers and live usage bars | Disabled |
-| Widget Size | Set the popup width to small, medium, or large | Large |
 | Show values | Show numbers next to panel indicators | Enabled |
-| Use text labels | Replace all panel metric icons with text labels (Pill Style always shows labels) | Disabled |
+| Show dividers | Draw a thin line between panel items | Enabled |
+| Panel display (per item) | Show each item as an icon, text, or both | Icon |
+| Usage bar (per item) | Show a thin usage bar under the CPU, GPU, RAM, Swap or Disk item | Disabled |
 | Panel: CPU | Display CPU usage in the panel | Enabled |
 | Panel: GPU | Display GPU usage in the panel when supported | Disabled |
 | Panel: RAM | Display RAM usage in the panel | Enabled |

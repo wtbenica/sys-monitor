@@ -20,8 +20,8 @@ shopt -s nullglob
 for po in po/*.po; do
     lang="$(basename "$po" .po)"
     msgmerge --quiet --no-fuzzy-matching -o "$TMP_DIR/merged.po" "$po" "$TMP_DIR/source.pot"
-    missing="$(msgattrib --untranslated --no-obsolete "$TMP_DIR/merged.po" | grep '^msgid "' | grep -v '^msgid ""$' || true)"
-    fuzzy="$(msgattrib --only-fuzzy --no-obsolete "$TMP_DIR/merged.po" | grep '^msgid "' | grep -v '^msgid ""$' || true)"
+    missing="$(msgattrib --no-wrap --untranslated --no-obsolete "$TMP_DIR/merged.po" | grep '^msgid "' | grep -v '^msgid ""$' || true)"
+    fuzzy="$(msgattrib --no-wrap --only-fuzzy --no-obsolete "$TMP_DIR/merged.po" | grep '^msgid "' | grep -v '^msgid ""$' || true)"
     if [[ -n "$missing" ]]; then
         echo "ERROR: $lang has untranslated strings:" >&2
         sed 's/^msgid /  /' <<< "$missing" >&2
