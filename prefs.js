@@ -107,6 +107,13 @@ export default class SysMonPreferences extends ExtensionPreferences {
         settings.bind('monochrome-mode', monochromeRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(monochromeRow);
 
+        const thresholdRow = new Adw.SwitchRow({
+            title: _('Color-code panel values'),
+            subtitle: _('Turn values orange and red as usage rises. When off, each item keeps its own color.'),
+        });
+        settings.bind('panel-threshold-colors', thresholdRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        appearanceGroup.add(thresholdRow);
+
         const compactRow = new Adw.SwitchRow({
             title: _('Compact Mode'),
             subtitle: _('Reduce popup spacing and condense the pill panel to icons and values.'),
@@ -114,8 +121,8 @@ export default class SysMonPreferences extends ExtensionPreferences {
         settings.bind('compact-mode', compactRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(compactRow);
         const pillStyleRow = new Adw.SwitchRow({
-            title: _('Compact Panel Style'),
-            subtitle: _('Show panel metrics in a glass pill with dividers and usage bars.'),
+            title: _('Pill Style'),
+            subtitle: _('Show panel metrics in a glass pill with labels, dividers and usage bars.'),
         });
         settings.bind('pill-style', pillStyleRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(pillStyleRow);
@@ -130,14 +137,17 @@ export default class SysMonPreferences extends ExtensionPreferences {
             [['celsius', _('Celsius')], ['fahrenheit', _('Fahrenheit')]]);
         const panelLabelsRow = new Adw.SwitchRow({
             title: _('Use text labels in the panel'),
-            subtitle: _('Replace metric icons with CPU, RAM, and network labels.'),
+            subtitle: _('Replace metric icons with CPU, RAM, and network labels. Pill Style always shows labels.'),
         });
         settings.bind('panel-text-labels', panelLabelsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+        // Pill Style always shows labels, so this switch has no effect while it is on.
+        settings.bind('pill-style', panelLabelsRow, 'sensitive',
+            Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         appearanceGroup.add(panelLabelsRow);
         globalPage.add(appearanceGroup);
         window.add(globalPage);
 
-        addResourcePage(window, settings, _('CPU'), 'utilities-system-monitor-symbolic', [
+        addResourcePage(window, settings, _('CPU'), 'org.gnome.SystemMonitor-symbolic', [
             ['show-cpu', _('Panel indicator'), _('Show CPU usage in the panel.')],
             ['popup-show-cpu', _('Popup details'), _('Show CPU usage, temperature, and history in the popup.')],
         ]);
@@ -157,7 +167,7 @@ export default class SysMonPreferences extends ExtensionPreferences {
             ['show-network', _('Panel indicator'), _('Show upload and download speeds in the panel.')],
             ['popup-show-network', _('Popup details'), _('Show upload and download history in the popup.')],
         ]);
-        addResourcePage(window, settings, _('Thermal'), 'utilities-system-monitor-symbolic', [
+        addResourcePage(window, settings, _('Thermal'), 'temperature-symbolic', [
             ['popup-show-thermal', _('Popup details'), _('Show CPU temperature in the popup when a sensor is available.')],
         ]);
         addResourcePage(window, settings, _('Disk'), 'drive-harddisk-symbolic', [

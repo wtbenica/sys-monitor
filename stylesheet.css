@@ -45,12 +45,12 @@
     font-size: 11px;
 }
 
-.sysmon-panel-box.sysmon-narrow .sysmon-panel-icon {
-    width: 12px;
-    height: 12px;
-}
-
-.sysmon-panel-icon { width: 14px; height: 14px; -st-icon-style: symbolic; }
+.sysmon-panel-icon { -st-icon-style: symbolic; }
+/* Gauge metrics (CPU, RAM, ...) wrap icon, label and value in a heading box. */
+.sysmon-panel-metric-heading { spacing: 4px; }
+/* Minimum widths in em stop the panel shifting as values change. */
+.sysmon-panel-value { min-width: 2.8em; }
+.sysmon-panel-network-metric .sysmon-panel-value { min-width: 4.8em; }
 .sysmon-panel-label,
 .sysmon-panel-value {
     font-size: 11px;
@@ -92,17 +92,10 @@
 }
 
 .sysmon-panel-box.sysmon-pill .sysmon-panel-icon {
-    width: 15px;
-    height: 15px;
     padding: 0;
     border: none;
     border-radius: 0;
     background-color: transparent;
-}
-
-.sysmon-panel-box.sysmon-pill .sysmon-panel-gauge {
-    width: 15px;
-    height: 15px;
 }
 
 .sysmon-panel-box.sysmon-pill .sysmon-panel-gauge-ring {
@@ -202,7 +195,8 @@
     background-gradient-start: rgba(42,45,94,0.88);
     background-gradient-end: rgba(91,99,183,0.78);
     border: 1px solid rgba(255,255,255,0.14);
-    box-shadow: 0 10px 30px rgba(10,12,40,0.35);
+    /* No drop shadow: it is clipped to a visible rectangle around the popup. */
+    box-shadow: none;
     color: rgba(246,245,244,0.96);
 }
 
@@ -306,7 +300,8 @@
 }
 .sysmon-metric-temp,
 .sysmon-metric-pct { font-size: 20px; }
-.sysmon-metric-temp { font-size: 11px; }
+.sysmon-metric-temp { font-size: 11px; min-width: 52px; }
+.sysmon-metric-pct { min-width: 42px; }
 .sysmon-metric-icon-wrap,
 .sysmon-net-icon-wrap {
     border-radius: 9px;
@@ -405,8 +400,8 @@
 .color-normal { color: #8bd889; }
 .color-warning { color: #f4b24d; }
 .color-critical { color: #ff6b6b; }
-.color-up { color: #34d399; }
-.color-down { color: #5eb6f5; }
+.color-up { color: #f4b24d; }
+.color-down { color: #67c2ba; }
 .color-monochrome, .tone-mono { color: #deddda; }
 .color-temp-cool { color: #67c2ba; }
 .color-temp-warm { color: #f4b24d; }
@@ -434,7 +429,7 @@
     background-gradient-start: rgba(240,238,249,0.98);
     background-gradient-end: rgba(205,210,239,0.98);
     border-color: rgba(255,255,255,0.88);
-    box-shadow: 0 10px 30px rgba(43,47,102,0.18);
+    box-shadow: none;
 }
 .sysmon-popup-menu.sysmon-theme-light .sysmon-metric-card,
 .sysmon-popup-menu.sysmon-theme-light .sysmon-network-card,
@@ -455,6 +450,7 @@
 }
 .sysmon-popup-menu.sysmon-theme-light .sysmon-popup-title,
 .sysmon-popup-menu.sysmon-theme-light .sysmon-metric-title,
+.sysmon-popup-menu.sysmon-theme-light .sysmon-net-label,
 .sysmon-popup-menu.sysmon-theme-light .sysmon-dashboard-chart-title,
 .sysmon-popup-menu.sysmon-theme-light .sysmon-system-value,
 .sysmon-popup-menu.sysmon-theme-light .sysmon-bottom-title,

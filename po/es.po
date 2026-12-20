@@ -108,16 +108,24 @@ msgid "Compact Mode"
 msgstr "Modo compacto"
 
 #: prefs.js prefsLegacy.js
-msgid "Compact Panel Style"
-msgstr "Estilo compacto del panel"
+msgid "Pill Style"
+msgstr "Estilo píldora"
 
 #: extension.js
 msgid "Open Settings"
 msgstr "Abrir configuración"
 
 #: prefs.js prefsLegacy.js
-msgid "Show panel metrics in a glass pill with dividers and usage bars."
-msgstr "Muestra las métricas del panel en una píldora de vidrio con separadores y barras de uso."
+msgid "Show panel metrics in a glass pill with labels, dividers and usage bars."
+msgstr "Muestra las métricas del panel en una píldora de vidrio con etiquetas, separadores y barras de uso."
+
+#: prefs.js prefsLegacy.js
+msgid "Use text labels in the panel"
+msgstr "Usar etiquetas de texto en el panel"
+
+#: prefs.js prefsLegacy.js
+msgid "Replace metric icons with CPU, RAM, and network labels. Pill Style always shows labels."
+msgstr "Sustituye los iconos por etiquetas de CPU, RAM y red. El estilo píldora siempre muestra etiquetas."
 
 #: prefs.js prefsLegacy.js
 msgid "Widget Size"
@@ -474,3 +482,127 @@ msgstr "Temperatura"
 #: prefs.js prefsLegacy.js
 msgid "Show CPU temperature in the popup when a sensor is available."
 msgstr "Muestra la temperatura de la CPU en el desplegable si hay un sensor disponible."
+
+#: extension.js prefs.js
+msgid "%s d %s h"
+msgstr "%s d %s h"
+
+#: extension.js prefs.js
+msgid "%s h %s m"
+msgstr "%s h %s m"
+
+#: extension.js prefs.js
+msgid "%s m"
+msgstr "%s m"
+
+#: extension.js prefs.js
+msgid "Show CPU history for %s"
+msgstr "Mostrar el historial de CPU de %s"
+
+#: extension.js prefs.js
+msgid "System"
+msgstr "Sistema"
+
+#: extension.js prefs.js
+msgid "OS"
+msgstr "SO"
+
+#: extension.js prefs.js
+msgid "Kernel"
+msgstr "Kernel"
+
+#: extension.js prefs.js
+msgid "Uptime"
+msgstr "Tiempo activo"
+
+#: extension.js prefs.js
+msgid "Hostname"
+msgstr "Nombre del equipo"
+
+#: extension.js prefs.js
+msgid "Memory"
+msgstr "Memoria"
+
+#: extension.js prefs.js
+msgid "Storage"
+msgstr "Almacenamiento"
+
+#: extension.js prefs.js
+msgid "UP"
+msgstr "SUBIDA"
+
+#: extension.js prefs.js
+msgid "DOWN"
+msgstr "BAJADA"
+
+#: extension.js prefs.js
+msgid "Read"
+msgstr "Lectura"
+
+#: extension.js prefs.js
+msgid "Write"
+msgstr "Escritura"
+
+#: extension.js prefs.js
+msgid "Reduce popup spacing and condense the pill panel to icons and values."
+msgstr "Reduce el espaciado del desplegable y condensa el panel de píldora a iconos y valores."
+
+#: extension.js prefs.js
+msgid "Theme"
+msgstr "Tema"
+
+#: extension.js prefs.js
+msgid "Follow the desktop color scheme or force one appearance."
+msgstr "Sigue el esquema de color del escritorio o fuerza una apariencia."
+
+#: extension.js prefs.js
+msgid "Automatic"
+msgstr "Automático"
+
+#: extension.js prefs.js
+msgid "Dark"
+msgstr "Oscuro"
+
+#: extension.js prefs.js
+msgid "Light"
+msgstr "Claro"
+
+#: extension.js prefs.js
+msgid "Network Units"
+msgstr "Unidades de red"
+
+#: extension.js prefs.js
+msgid "Choose how upload and download speeds are formatted."
+msgstr "Elige cómo se muestran las velocidades de subida y bajada."
+
+#: extension.js prefs.js
+msgid "Temperature Unit"
+msgstr "Unidad de temperatura"
+
+#: extension.js prefs.js
+msgid "Choose Celsius or Fahrenheit for CPU temperature."
+msgstr "Elige Celsius o Fahrenheit para la temperatura de la CPU."
+
+#: extension.js prefs.js
+msgid "Celsius"
+msgstr "Celsius"
+
+#: extension.js prefs.js
+msgid "Fahrenheit"
+msgstr "Fahrenheit"
+
+#: extension.js prefs.js
+msgid "Memory & Storage"
+msgstr "Memoria y almacenamiento"
+
+#: extension.js prefs.js
+msgid "Not available"
+msgstr "No disponible"
+
+#: prefs.js prefsLegacy.js
+msgid "Color-code panel values"
+msgstr "Colorear los valores del panel por nivel"
+
+#: prefs.js prefsLegacy.js
+msgid "Turn values orange and red as usage rises. When off, each item keeps its own color."
+msgstr "Los valores pasan a naranja y rojo al subir el uso. Si está desactivado, cada elemento conserva su propio color."

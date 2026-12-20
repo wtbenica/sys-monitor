@@ -117,12 +117,14 @@ class Preferences {
             _('Adjust how values are formatted and displayed in the panel and popup.'));
         this._addSwitch(frame, 'monochrome-mode', _('Monochrome mode'),
             _('Use one neutral color instead of status colors.'));
+        this._addSwitch(frame, 'panel-threshold-colors', _('Color-code panel values'),
+            _('Turn values orange and red as usage rises. When off, each item keeps its own color.'));
         this._addSwitch(frame, 'compact-mode', _('Compact Mode'),
             _('Reduce popup spacing and condense the pill panel to icons and values.'));
-        this._addSwitch(frame, 'pill-style', _('Compact Panel Style'),
-            _('Show panel metrics in a glass pill with dividers and usage bars.'));
+        this._addSwitch(frame, 'pill-style', _('Pill Style'),
+            _('Show panel metrics in a glass pill with labels, dividers and usage bars.'));
         this._addSwitch(frame, 'panel-text-labels', _('Use text labels in the panel'),
-            _('Replace metric icons with CPU, RAM, and network labels.'));
+            _('Replace metric icons with CPU, RAM, and network labels. Pill Style always shows labels.'));
         return frame;
     }
 

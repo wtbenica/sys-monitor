@@ -73,7 +73,7 @@ glib-compile-schemas "$HOME/.local/share/glib-2.0/schemas/"
 
 if gnome-extensions enable "$UUID" >/dev/null 2>&1; then
     sleep 2
-    if ! EXTENSION_INFO="$(gnome-extensions info "$UUID" 2>&1)"; then
+    if ! EXTENSION_INFO="$(LC_ALL=C gnome-extensions info "$UUID" 2>&1)"; then
         echo "ERROR: could not read the GNOME Shell extension state after enabling ${UUID}." >&2
         printf '%s\n' "$EXTENSION_INFO" >&2
         exit 1

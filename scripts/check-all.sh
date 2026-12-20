@@ -60,9 +60,11 @@ run_step "Syntax check: prefsLegacy.js" node --check "${ROOT_DIR}/prefsLegacy.js
 run_step "Schema validation" glib-compile-schemas --strict --dry-run "${ROOT_DIR}/schemas"
 run_step "Metadata JSON validation" jq empty "${ROOT_DIR}/metadata.json"
 run_step "UI static checks" bash "${ROOT_DIR}/scripts/check-ui.sh"
+run_step "Translation completeness" bash "${ROOT_DIR}/scripts/check-i18n.sh"
 run_step "Installer and packaging syntax validation" bash -n \
     "${ROOT_DIR}/install.sh" \
     "${ROOT_DIR}/scripts/build-locale.sh" \
+    "${ROOT_DIR}/scripts/check-i18n.sh" \
     "${ROOT_DIR}/scripts/pack-dual.sh" \
     "${ROOT_DIR}/scripts/install-variant.sh" \
     "${ROOT_DIR}/scripts/pack-install.sh" \

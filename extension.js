@@ -540,10 +540,22 @@ function getThresholdState(pct) {
     return THRESHOLD_STATES.find(state => currentPct <= state.max) ?? THRESHOLD_STATES[2];
 }
 
+// Size icons from the label's rendered line height. Themes such as OpenBar
+// restyle panel labels, and the line height is in the same logical pixels as
+// icon sizes, so it needs no font or display-scale conversion.
+// The icon artwork sits well inside its box (the RAM chip is only 9 of 24 units tall),
+// so the box has to be larger than the line height for the glyph to look text-sized.
+const PANEL_ICON_TO_LINE_RATIO = 1.3;
+
+function getPanelIconSize(actor) {
+    const [, height] = actor.get_preferred_height(-1);
+    return height > 0 ? Math.round(height * PANEL_ICON_TO_LINE_RATIO) : 16;
+}
+
 function makePanelIcon(ext, iconName, colorClass) {
     const icon = new St.Icon({
         style_class: `sysmon-panel-icon ${colorClass}`,
-        icon_size: 14,
+        icon_size: 16,
         y_align: Clutter.ActorAlign.CENTER,
     });
 
@@ -564,8 +576,6 @@ function makePanelIcon(ext, iconName, colorClass) {
 function makePanelGauge(ext, iconName, colorClass) {
     const gauge = new St.Widget({
         layout_manager: new Clutter.BinLayout(),
-        width: 14,
-        height: 14,
         style_class: 'sysmon-panel-gauge',
     });
     const ring = new St.DrawingArea({
@@ -604,7 +614,6 @@ function makePanelGauge(ext, iconName, colorClass) {
     gauge.add_child(ring);
 
     const icon = makePanelIcon(ext, iconName, colorClass);
-    icon.set_icon_size(14);
     icon.x_align = Clutter.ActorAlign.CENTER;
     icon.y_align = Clutter.ActorAlign.CENTER;
     gauge.add_child(icon);
@@ -949,6 +958,7 @@ class Indicator extends PanelMenu.Button {
             'pill-style',
             'panel-show-values',
             'panel-text-labels',
+            'panel-threshold-colors',
             'show-cpu',
             'show-gpu',
             'show-ram',
@@ -1005,13 +1015,13 @@ class Indicator extends PanelMenu.Button {
         });
         this.add_style_class_name('sysmon-panel-indicator');
 
-        this._cpuGroup = this._makePanelMetric('cpu', '0%', 'color-normal', 34);
-        this._gpuGroup = this._makePanelMetric('gpu', '0%', 'color-normal', 34);
-        this._ramGroup = this._makePanelMetric('ram', '0%', 'color-normal', 34);
-        this._swapGroup = this._makePanelMetric('swap', '0%', 'color-normal', 34);
-        this._diskGroup = this._makePanelMetric('disk', '0%', 'color-normal', 34);
-        this._upGroup = this._makePanelMetric('upload', '0KB/s', 'color-up', 52);
-        this._downGroup = this._makePanelMetric('download', '0KB/s', 'color-down', 52);
+        this._cpuGroup = this._makePanelMetric('cpu', '0%', 'color-normal');
+        this._gpuGroup = this._makePanelMetric('gpu', '0%', 'color-normal');
+        this._ramGroup = this._makePanelMetric('ram', '0%', 'color-normal');
+        this._swapGroup = this._makePanelMetric('swap', '0%', 'color-normal');
+        this._diskGroup = this._makePanelMetric('disk', '0%', 'color-normal');
+        this._upGroup = this._makePanelMetric('upload', '0KB/s', 'color-up');
+        this._downGroup = this._makePanelMetric('download', '0KB/s', 'color-down');
 
         const sep = () => {
             const label = new St.Label({
@@ -1019,7 +1029,7 @@ class Indicator extends PanelMenu.Button {
                 style_class: 'sysmon-panel-sep',
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            label.set_width(8);
+            label.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
             return label;
         };
 
@@ -1074,9 +1084,7 @@ class Indicator extends PanelMenu.Button {
                 ? Clutter.Orientation.VERTICAL
                 : Clutter.Orientation.HORIZONTAL);
             group.progress.visible = pillStyle && !compact;
-            group.gauge.set_size(14, 14);
             group.gauge._ring.visible = false;
-            group.icon.set_icon_size(14);
             group.gauge._ring.queue_repaint();
         }
         this._chevron.visible = !pillStyle && !this._settings.get_boolean('compact-mode');
@@ -1531,7 +1539,6 @@ class Indicator extends PanelMenu.Button {
                 style_class: `sysmon-metric-temp tone-${theme.tone}`,
                 visible: true,
             });
-            tempLbl.set_width(52);
             stats.add_child(tempLbl);
         }
 
@@ -1569,7 +1576,6 @@ class Indicator extends PanelMenu.Button {
             card.add_child(heading);
             card.add_child(gaugeDetails);
         } else {
-            pctLbl.set_width(42);
             stats.add_child(pctLbl);
             sparkline = makeSparkline(theme.color, 108, 32);
             rightCol.add_child(stats);
@@ -1596,7 +1602,7 @@ class Indicator extends PanelMenu.Button {
         };
     }
 
-    _makePanelMetric(iconName, valueText, valueClass, valueWidth) {
+    _makePanelMetric(iconName, valueText, valueClass) {
         const box = new St.BoxLayout({
             style_class: `sysmon-panel-metric${['upload', 'download'].includes(iconName) ? ' sysmon-panel-network-metric' : ''}`,
             y_align: Clutter.ActorAlign.CENTER,
@@ -1627,8 +1633,33 @@ class Indicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
             x_align: Clutter.ActorAlign.START,
         });
-        if (valueWidth)
-            value.set_width(valueWidth);
+        for (const text of [label, value]) {
+            // Never shorten panel text with an ellipsis; let the panel grow instead.
+            text.clutter_text.set_ellipsize(Pango.EllipsizeMode.NONE);
+            // Measure after the new style has been applied to the label; during
+            // 'style-changed' the label can still report its previous font.
+            let pendingSource = 0;
+            text.connect('style-changed', () => {
+                if (pendingSource)
+                    return;
+                pendingSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                    pendingSource = 0;
+                    const size = getPanelIconSize(text);
+                    if (size !== icon._panelIconSize) {
+                        icon._panelIconSize = size;
+                        icon.set_icon_size(size);
+                        if (iconName === 'cpu')
+                            this._chevron?.set_icon_size(size);
+                    }
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
+            text.connect('destroy', () => {
+                if (pendingSource)
+                    GLib.source_remove(pendingSource);
+                pendingSource = 0;
+            });
+        }
 
         let progress = null;
         if (gauge) {
@@ -1804,17 +1835,29 @@ class Indicator extends PanelMenu.Button {
     }
 
     _applyPanelThreshold(group, pct) {
-        const state = this._settings.get_boolean('monochrome-mode')
+        const monochrome = this._settings.get_boolean('monochrome-mode');
+        // With threshold colors off, each item keeps its own color at every level.
+        const itemColor = !monochrome && group.gauge &&
+            !this._settings.get_boolean('panel-threshold-colors')
+            ? group.gauge._accentColor
+            : null;
+        const state = monochrome
             ? MONOCHROME_STATE
-            : getThresholdState(pct);
-        const gaugeColor = state.className === 'color-normal'
-            ? group.gauge?._accentColor ?? state.color
-            : state.color;
+            : itemColor
+                ? {className: 'color-item', color: itemColor}
+                : getThresholdState(pct);
+        const gaugeColor = itemColor ??
+            (state.className === 'color-normal'
+                ? group.gauge?._accentColor ?? state.color
+                : state.color);
         this._updatePanelGauge(group, pct, gaugeColor);
         this._updatePanelProgress(group, pct, gaugeColor);
-        group.icon.set_style(state.className === 'color-normal' && group.gauge
+        const itemStyle = itemColor ? `color: ${itemColor};` : null;
+        group.icon.set_style(itemStyle ?? (state.className === 'color-normal' && group.gauge
             ? `color: ${group.gauge._accentColor};`
-            : null);
+            : null));
+        group.label.set_style(itemStyle);
+        group.value.set_style(itemStyle);
         group.icon.set_style_class_name(`sysmon-panel-icon ${state.className}`);
         group.label.set_style_class_name(`sysmon-panel-label ${state.className}`);
         group.value.set_style_class_name(`sysmon-panel-value ${state.className}`);
@@ -1847,6 +1890,8 @@ class Indicator extends PanelMenu.Button {
         if (state)
             this._updatePanelProgress(group, group.progress?._value, state.color);
         group.icon.set_style(null);
+        group.label.set_style(null);
+        group.value.set_style(null);
         group.icon.set_style_class_name(`sysmon-panel-icon ${activeClass}`);
         group.label.set_style_class_name(`sysmon-panel-label ${activeClass}`);
         group.value.set_style_class_name(`sysmon-panel-value ${activeClass}`);
@@ -1908,7 +1953,7 @@ class Indicator extends PanelMenu.Button {
             this._cpuRamSep, this._swapSep, this._gpuSep,
             this._diskSep, this._netSep, this._upDownSep,
         ])
-            separator.set_width(pillStyle ? 1 : 8);
+            separator.set_width(pillStyle ? 1 : -1);
         this._cpuRamSep.visible = showSeparators && showCpu && showRam;
         this._swapSep.visible = showSeparators && showSwap && (showCpu || showRam);
         this._gpuSep.visible = showSeparators && showGpu && (showCpu || showRam || showSwap);
