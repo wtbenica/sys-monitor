@@ -529,7 +529,9 @@ const ITEM_COLORS = {
 
 // Main.getStyleVariant() is GNOME 46+; 45 has no light shell style
 function getMonochromeColor() {
-    return Main.getStyleVariant?.() === 'light' ? MONOCHROME_LIGHT_COLOR : MONOCHROME_DARK_COLOR;
+    if (SHELL_MAJOR >= 46 && Main.getStyleVariant() === 'light')
+        return MONOCHROME_LIGHT_COLOR;
+    return MONOCHROME_DARK_COLOR;
 }
 
 function getThresholdColor(pct) {
@@ -638,7 +640,7 @@ function pushChartHistory(canvas, value) {
     canvas._history.push(Math.max(0, value ?? 0));
     while (canvas._history.length > canvas._maxPoints)
         canvas._history.shift();
-    canvas.queue_repaint?.();
+    canvas.queue_repaint();
 }
 
 // A thin usage bar drawn at whatever width it is given.
@@ -1027,7 +1029,7 @@ class Indicator extends PanelMenu.Button {
         });
         settingsButton.connect('clicked', () => {
             this.menu.close();
-            this._ext.openPreferences?.();
+            this._ext.openPreferences();
         });
         title.add_child(settingsButton);
         this._addPopupItem(title);
@@ -1509,6 +1511,12 @@ export default class SysMonExtension extends Extension {
         _prevCpu = null;
         _prevNet = null;
         _prevDiskIo = null;
+        _diskError = null;
         _cpuTempPath = null;
+        _gpuType = null;
+        _gpuPath = null;
+        _gpuError = null;
+        this._gpuPct = 0;
+        this._tickInProgress = false;
     }
 }
