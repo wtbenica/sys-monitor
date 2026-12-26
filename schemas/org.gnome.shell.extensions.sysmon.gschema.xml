@@ -71,6 +71,139 @@
       <default>true</default>
       <summary>Color panel values by usage level</summary>
     </key>
+    <key name="cpu-color" type="s">
+      <default>'#34aaf5'</default>
+      <summary>Colour of the cpu item</summary>
+    </key>
+    <key name="panel-cpu-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the cpu icon in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-cpu-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the cpu value in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-cpu-bar-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the cpu bar in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="gpu-color" type="s">
+      <default>'#a78bfa'</default>
+      <summary>Colour of the gpu item</summary>
+    </key>
+    <key name="panel-gpu-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the gpu icon in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-gpu-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the gpu value in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-gpu-bar-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the gpu bar in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="ram-color" type="s">
+      <default>'#34d399'</default>
+      <summary>Colour of the ram item</summary>
+    </key>
+    <key name="panel-ram-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the ram icon in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-ram-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the ram value in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-ram-bar-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the ram bar in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="swap-color" type="s">
+      <default>'#fb923c'</default>
+      <summary>Colour of the swap item</summary>
+    </key>
+    <key name="panel-swap-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the swap icon in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-swap-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the swap value in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-swap-bar-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the swap bar in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="disk-color" type="s">
+      <default>'#f472b6'</default>
+      <summary>Colour of the disk item</summary>
+    </key>
+    <key name="panel-disk-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the disk icon in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-disk-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the disk value in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-disk-bar-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the disk bar in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="upload-color" type="s">
+      <default>'#f4b24d'</default>
+      <summary>Colour of the upload item</summary>
+    </key>
+    <key name="panel-upload-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the upload icon in the panel</summary>
+      <description>One of item or text.</description>
+    </key>
+    <key name="panel-upload-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the upload value in the panel</summary>
+      <description>One of item or text.</description>
+    </key>
+    <key name="panel-upload-graph-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the upload graph in the panel</summary>
+      <description>One of item or text.</description>
+    </key>
+    <key name="download-color" type="s">
+      <default>'#67c2ba'</default>
+      <summary>Colour of the download item</summary>
+    </key>
+    <key name="panel-download-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the download icon in the panel</summary>
+      <description>One of item or text.</description>
+    </key>
+    <key name="panel-download-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the download value in the panel</summary>
+      <description>One of item or text.</description>
+    </key>
+    <key name="panel-download-graph-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the download graph in the panel</summary>
+      <description>One of item or text.</description>
+    </key>
     <key name="panel-readout" type="s">
       <default>'value'</default>
       <summary>What the panel shows for each measurement</summary>

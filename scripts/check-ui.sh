@@ -74,7 +74,7 @@ else
 fi
 
 # Per-item panel settings.
-for key in panel-readout panel-show-dividers panel-threshold-colors monochrome-mode network-units temperature-unit; do
+for key in panel-readout panel-show-dividers monochrome-mode network-units temperature-unit; do
     require_pattern "$SCHEMA" "name=\"${key}\"" "Setting ${key} is defined"
 done
 for item in cpu gpu ram swap disk network; do

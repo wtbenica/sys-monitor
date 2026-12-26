@@ -722,3 +722,55 @@ msgstr "Gráfico a lo largo del tiempo"
 #: prefs.js
 msgid "Value and graph"
 msgstr "Valor y gráfico"
+
+#: prefs.js
+msgid "Reset to default"
+msgstr "Restablecer el valor predeterminado"
+
+#: prefs.js
+msgid "Color"
+msgstr "Color"
+
+#: prefs.js
+msgid "Used in the popup and wherever a part below is set to this color."
+msgstr "Se usa en el desplegable y en las partes de abajo que usen este color."
+
+#: prefs.js
+msgid "This color"
+msgstr "Este color"
+
+#: prefs.js
+msgid "Green, yellow, red"
+msgstr "Verde, amarillo, rojo"
+
+#: prefs.js
+msgid "Text color"
+msgstr "Color del texto"
+
+#: prefs.js
+msgid "Icon or label"
+msgstr "Icono o etiqueta"
+
+#: prefs.js
+msgid "Graph"
+msgstr "Gráfico"
+
+#: prefs.js
+msgid "Usage bar or graph"
+msgstr "Barra de uso o gráfico"
+
+#: prefs.js
+msgid "Use one neutral color and ignore the color settings."
+msgstr "Usa un solo color neutro e ignora los ajustes de color."
+
+#: prefs.js
+msgid "Colors"
+msgstr "Colores"
+
+#: prefs.js
+msgid "Upload colors"
+msgstr "Colores de subida"
+
+#: prefs.js
+msgid "Download colors"
+msgstr "Colores de bajada"

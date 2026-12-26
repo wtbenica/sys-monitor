@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
@@ -20,6 +21,58 @@ function addStringRow(group, settings, key, title, subtitle, choices) {
     });
     group.add(row);
     return row;
+}
+
+// A row with a colour button for one string setting holding a #rrggbb value.
+function addColorRow(group, settings, key, title, subtitle) {
+    const button = new Gtk.ColorDialogButton({
+        dialog: new Gtk.ColorDialog({with_alpha: false}),
+        valign: Gtk.Align.CENTER,
+    });
+    const load = () => {
+        const rgba = new Gdk.RGBA();
+        if (rgba.parse(settings.get_string(key)) && !rgba.equal(button.rgba))
+            button.rgba = rgba;
+    };
+    load();
+    button.connect('notify::rgba', () => {
+        const {red, green, blue} = button.rgba;
+        const hex = [red, green, blue]
+            .map(c => Math.round(c * 255).toString(16).padStart(2, '0'))
+            .join('');
+        settings.set_string(key, `#${hex}`);
+    });
+    settings.connect(`changed::${key}`, load);
+
+    const row = new Adw.ActionRow({title, subtitle, activatable_widget: button});
+    const reset = new Gtk.Button({
+        icon_name: 'edit-undo-symbolic',
+        tooltip_text: _('Reset to default'),
+        valign: Gtk.Align.CENTER,
+        css_classes: ['flat'],
+    });
+    reset.connect('clicked', () => settings.reset(key));
+    row.add_suffix(reset);
+    row.add_suffix(button);
+    group.add(row);
+    return row;
+}
+
+// Colour settings for one measurement: its colour, then how each panel part uses it.
+function addColorGroup(page, settings, key, title, dependsOn) {
+    const network = key === 'upload' || key === 'download';
+    const group = new Adw.PreferencesGroup({title});
+    const rows = [addColorRow(group, settings, `${key}-color`, _('Color'),
+        _('Used in the popup and wherever a part below is set to this color.'))];
+    const choices = [['item', _('This color')], ['gyr', _('Green, yellow, red')], ['text', _('Text color')]]
+        .filter(([value]) => !network || value !== 'gyr');
+    const parts = [['icon', _('Icon or label')], ['value', _('Value')],
+        network ? ['graph', _('Graph')] : ['bar', _('Usage bar or graph')]];
+    for (const [part, partTitle] of parts)
+        rows.push(addStringRow(group, settings, `panel-${key}-${part}-color`, partTitle, null, choices));
+    for (const row of rows)
+        settings.bind(dependsOn, row, 'sensitive', Gio.SettingsBindFlags.GET);
+    page.add(group);
 }
 
 function getDisplayChoices() {
@@ -49,6 +102,7 @@ function addResourcePage(window, settings, title, iconName, rows) {
     }
     page.add(group);
     window.add(page);
+    return page;
 }
 
 function addInfoRow(group, title, subtitle) {
@@ -117,17 +171,10 @@ export default class SysMonPreferences extends ExtensionPreferences {
         });
         const monochromeRow = new Adw.SwitchRow({
             title: _('Monochrome mode'),
-            subtitle: _('Use one neutral color instead of status colors.'),
+            subtitle: _('Use one neutral color and ignore the color settings.'),
         });
         settings.bind('monochrome-mode', monochromeRow, 'active', Gio.SettingsBindFlags.DEFAULT);
         appearanceGroup.add(monochromeRow);
-
-        const thresholdRow = new Adw.SwitchRow({
-            title: _('Color-code panel values'),
-            subtitle: _('Turn values orange and red as usage rises. When off, each item keeps its own color.'),
-        });
-        settings.bind('panel-threshold-colors', thresholdRow, 'active', Gio.SettingsBindFlags.DEFAULT);
-        appearanceGroup.add(thresholdRow);
 
         addStringRow(appearanceGroup, settings, 'network-units', _('Network Units'),
             _('Choose how upload and download speeds are formatted.'),
@@ -173,37 +220,44 @@ export default class SysMonPreferences extends ExtensionPreferences {
         const display = key => ['combo', `panel-${key}-display`, _('Panel display'),
             _('Show an icon, a text label, or both in the panel.'), getDisplayChoices(), `show-${key}`];
 
-        addResourcePage(window, settings, _('CPU'), 'org.gnome.SystemMonitor-symbolic', [
+        const cpuPage = addResourcePage(window, settings, _('CPU'), 'org.gnome.SystemMonitor-symbolic', [
             ['switch', 'show-cpu', _('Panel indicator'), _('Show CPU usage in the panel.')],
             display('cpu'),
             ['switch', 'popup-show-cpu', _('Popup details'), _('Show CPU usage and history in the popup.')],
             ['switch', 'popup-show-thermal', _('Popup temperature'), _('Show CPU temperature in the popup when a sensor is available.'), null, 'popup-show-cpu'],
         ]);
-        addResourcePage(window, settings, _('GPU'), 'video-display-symbolic', [
+        addColorGroup(cpuPage, settings, 'cpu', _('Colors'), 'show-cpu');
+        const gpuPage = addResourcePage(window, settings, _('GPU'), 'video-display-symbolic', [
             ['switch', 'show-gpu', _('Panel indicator'), _('Show GPU usage in the panel when supported.')],
             display('gpu'),
             ['switch', 'popup-show-gpu', _('Popup details'), _('Show GPU load in the popup when supported.')],
         ]);
-        addResourcePage(window, settings, _('RAM'), 'computer-symbolic', [
+        addColorGroup(gpuPage, settings, 'gpu', _('Colors'), 'show-gpu');
+        const ramPage = addResourcePage(window, settings, _('RAM'), 'computer-symbolic', [
             ['switch', 'show-ram', _('Panel indicator'), _('Show memory usage in the panel.')],
             display('ram'),
             ['switch', 'popup-show-ram', _('Popup details'), _('Show memory usage in the popup.')],
         ]);
-        addResourcePage(window, settings, _('Swap'), 'media-floppy-symbolic', [
+        addColorGroup(ramPage, settings, 'ram', _('Colors'), 'show-ram');
+        const swapPage = addResourcePage(window, settings, _('Swap'), 'media-floppy-symbolic', [
             ['switch', 'show-swap', _('Panel indicator'), _('Show swap usage in the panel.')],
             display('swap'),
             ['switch', 'popup-show-swap', _('Popup details'), _('Show swap usage in the popup.')],
         ]);
-        addResourcePage(window, settings, _('Network'), 'network-wired-symbolic', [
+        addColorGroup(swapPage, settings, 'swap', _('Colors'), 'show-swap');
+        const networkPage = addResourcePage(window, settings, _('Network'), 'network-wired-symbolic', [
             ['switch', 'show-network', _('Panel indicator'), _('Show upload and download speeds in the panel.')],
             display('network'),
             ['switch', 'popup-show-network', _('Popup details'), _('Show upload and download speeds and history in the popup.')],
         ]);
-        addResourcePage(window, settings, _('Disk'), 'drive-harddisk-symbolic', [
+        addColorGroup(networkPage, settings, 'upload', _('Upload colors'), 'show-network');
+        addColorGroup(networkPage, settings, 'download', _('Download colors'), 'show-network');
+        const diskPage = addResourcePage(window, settings, _('Disk'), 'drive-harddisk-symbolic', [
             ['switch', 'show-disk', _('Panel indicator'), _('Show root filesystem usage in the panel.')],
             display('disk'),
             ['switch', 'popup-show-disk', _('Popup details'), _('Show disk capacity and usage in the popup.')],
         ]);
+        addColorGroup(diskPage, settings, 'disk', _('Colors'), 'show-disk');
 
         const metadata = this.metadata;
         const aboutPage = new Adw.PreferencesPage({

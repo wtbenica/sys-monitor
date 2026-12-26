@@ -517,15 +517,6 @@ const MONOCHROME_DARK_COLOR = '#deddda';
 const MONOCHROME_LIGHT_COLOR = '#3d3846';
 
 // Each item's own color, used when threshold coloring is off.
-const ITEM_COLORS = {
-    cpu: '#34aaf5',
-    gpu: '#a78bfa',
-    ram: '#34d399',
-    swap: '#fb923c',
-    disk: '#f472b6',
-    upload: '#f4b24d',
-    download: '#67c2ba',
-};
 
 // Main.getStyleVariant() is GNOME 46+; 45 has no light shell style
 function getMonochromeColor() {
@@ -585,7 +576,8 @@ function noEllipsis(label) {
 // icon artwork sits well inside its box (the RAM chip is only 9 of 24 units
 // tall), so the box has to be larger than the line height for the glyph to
 // look text-sized.
-const PANEL_ICON_TO_LINE_RATIO = 1.3;
+// Icons are as tall as a line of text, so icon and text items line up the same.
+const PANEL_ICON_TO_LINE_RATIO = 1;
 
 const PANEL_ITEMS = {
     cpu: {setting: 'cpu', icon: 'cpu', bar: true},
@@ -612,7 +604,13 @@ function getPanelLabel(key) {
 
 // Settings that change what the indicator shows.
 const INDICATOR_SETTINGS = [
-    'monochrome-mode', 'panel-threshold-colors', 'panel-readout', 'panel-show-dividers',
+    'monochrome-mode', 'panel-readout',
+    ...['cpu', 'gpu', 'ram', 'swap', 'disk'].flatMap(key => [
+        `${key}-color`, `panel-${key}-icon-color`, `panel-${key}-value-color`, `panel-${key}-bar-color`,
+    ]),
+    ...['upload', 'download'].flatMap(key => [
+        `${key}-color`, `panel-${key}-icon-color`, `panel-${key}-value-color`, `panel-${key}-graph-color`,
+    ]), 'panel-show-dividers',
     'network-units', 'temperature-unit',
     'show-cpu', 'show-gpu', 'show-ram', 'show-swap', 'show-disk', 'show-network',
     'popup-show-cpu', 'popup-show-thermal', 'popup-show-ram', 'popup-show-gpu',
@@ -952,29 +950,41 @@ class Indicator extends PanelMenu.Button {
             group.underBar.set_width(width);
     }
 
-    _applyPanelColor(group, pct) {
-        let color;
-        if (this._settings.get_boolean('monochrome-mode') || pct === null)
-            color = getMonochromeColor();
-        else if (group.key === 'upload' || group.key === 'download' ||
-                 !this._settings.get_boolean('panel-threshold-colors'))
-            color = ITEM_COLORS[group.key];
-        else
-            color = getThresholdColor(pct);
+    _itemColor(key) {
+        return this._settings.get_string(`${key}-color`);
+    }
 
-        if (group.color !== color) {
-            group.color = color;
-            for (const actor of [group.icon, group.label, group.value])
-                actor.set_style(`color: ${color};`);
+    // The colour of one part of a panel item, or null for the panel's text colour.
+    _partColor(key, part, pct) {
+        if (this._settings.get_boolean('monochrome-mode'))
+            return null;
+        const mode = this._settings.get_string(`panel-${key}-${part}-color`);
+        if (mode === 'text')
+            return null;
+        if (mode === 'gyr' && pct !== null)
+            return getThresholdColor(pct);
+        return this._itemColor(key);
+    }
+
+    _applyPanelColor(group, pct) {
+        const style = color => color ? `color: ${color};` : null;
+        const icon = style(this._partColor(group.key, 'icon', pct));
+        const value = style(this._partColor(group.key, 'value', pct));
+        // A text label stands in for the icon, so it follows the icon's colour.
+        for (const [actor, css] of [[group.icon, icon], [group.label, icon], [group.value, value]]) {
+            if (actor.get_style() !== css)
+                actor.set_style(css);
         }
+        const barPart = group.def.bar ? 'bar' : 'graph';
+        const barColor = this._partColor(group.key, barPart, pct) ?? getMonochromeColor();
         for (const bar of [group.inlineBar, group.underBar]) {
             if (bar) {
-                bar._color = color;
+                bar._color = barColor;
                 bar._value = pct ?? 0;
                 bar.queue_repaint();
             }
         }
-        group.graph._color = color;
+        group.graph._color = barColor;
         group.graph.queue_repaint();
     }
 
@@ -1108,7 +1118,7 @@ class Indicator extends PanelMenu.Button {
         });
         header.add_child(this._cpuHistoryTitle);
 
-        this._cpuChart = makeCpuTimeline(ITEM_COLORS.cpu);
+        this._cpuChart = makeCpuTimeline(this._itemColor('cpu'));
         this._rangeButtons = [];
         for (const [label, seconds] of [['1m', 60], ['5m', 300], ['15m', 900], ['1h', 3600]]) {
             const button = new St.Button({
@@ -1158,7 +1168,7 @@ class Indicator extends PanelMenu.Button {
         };
         this._upValue = makeRow('upload', _('Upload'));
         this._downValue = makeRow('download', _('Download'));
-        this._netChart = makeWaveChart(ITEM_COLORS.download);
+        this._netChart = makeWaveChart(this._itemColor('download'));
         column.add_child(this._netChart);
         this._netItem = this._addPopupItem(column);
     }
@@ -1199,8 +1209,8 @@ class Indicator extends PanelMenu.Button {
 
         // Popup
         // Each section keeps its own colour so it is easy to tell apart.
-        const popupColor = key => mono ? getMonochromeColor() : ITEM_COLORS[key];
-        const tint = (actor, key) => actor.set_style(mono ? null : `color: ${ITEM_COLORS[key]};`);
+        const popupColor = key => mono ? getMonochromeColor() : this._itemColor(key);
+        const tint = (actor, key) => actor.set_style(mono ? null : `color: ${this._itemColor(key)};`);
         for (const key of Object.keys(this._metrics)) {
             tint(this._metrics[key].icon, key);
             tint(this._metrics[key].name, key);
@@ -1237,14 +1247,14 @@ class Indicator extends PanelMenu.Button {
 
         pushChartHistory(this._cpuChart, cpu);
         this._cpuChart._sampleInterval = this._settings.get_int('refresh-interval');
-        this._cpuChart._color = mono ? getMonochromeColor() : ITEM_COLORS.cpu;
+        this._cpuChart._color = mono ? getMonochromeColor() : this._itemColor('cpu');
 
         if (net) {
             const up = _splitSpeed(net.upKB, this._settings);
             const down = _splitSpeed(net.downKB, this._settings);
             this._upValue.set_text(`${up.val} ${up.unit}`);
             this._downValue.set_text(`${down.val} ${down.unit}`);
-            this._netChart._color = mono ? getMonochromeColor() : ITEM_COLORS.download;
+            this._netChart._color = mono ? getMonochromeColor() : this._itemColor('download');
             pushChartHistory(this._netChart, net.upKB + net.downKB);
         }
 
