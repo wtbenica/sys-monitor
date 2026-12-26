@@ -204,6 +204,38 @@
       <summary>Colouring of the download graph in the panel</summary>
       <description>One of item or text.</description>
     </key>
+    <key name="show-temp" type="b">
+      <default>false</default>
+      <summary>Show a temperature item in the panel</summary>
+    </key>
+    <key name="temp-sensor" type="s">
+      <default>'auto'</default>
+      <summary>Sensor shown by the panel temperature item</summary>
+      <description>auto for the CPU sensor, or chip:label from /sys/class/hwmon.</description>
+    </key>
+    <key name="panel-temp-display" type="s">
+      <default>'icon'</default>
+      <summary>Show the temperature item as an icon, text, or both</summary>
+    </key>
+    <key name="temp-color" type="s">
+      <default>'#22d3ee'</default>
+      <summary>Colour of the temperature item</summary>
+    </key>
+    <key name="panel-temp-icon-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the temperature icon in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-temp-value-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the temperature value in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
+    <key name="panel-temp-graph-color" type="s">
+      <default>'item'</default>
+      <summary>Colouring of the temperature graph in the panel</summary>
+      <description>One of item, gyr or text.</description>
+    </key>
     <key name="panel-readout" type="s">
       <default>'value'</default>
       <summary>What the panel shows for each measurement</summary>

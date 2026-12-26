@@ -774,3 +774,27 @@ msgstr "Colores de subida"
 #: prefs.js
 msgid "Download colors"
 msgstr "Colores de bajada"
+
+#: prefs.js
+msgid "TEMP"
+msgstr "TEMP"
+
+#: prefs.js
+msgid "Automatic (CPU)"
+msgstr "Automático (CPU)"
+
+#: prefs.js
+msgid "Temperature"
+msgstr "Temperatura"
+
+#: prefs.js
+msgid "Show a temperature in the panel. With yellow and red colors, it turns yellow at 70 °C and red at 85 °C."
+msgstr "Muestra una temperatura en el panel. Con los colores amarillo y rojo, se pone amarilla a 70 °C y roja a 85 °C."
+
+#: prefs.js
+msgid "Sensor"
+msgstr "Sensor"
+
+#: prefs.js
+msgid "Choose which temperature to show."
+msgstr "Elige qué temperatura mostrar."

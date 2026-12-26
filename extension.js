@@ -491,11 +491,53 @@ async function _findHwmonPackageTemp(hwmonPath) {
     return Gio.File.new_for_path(fallback).query_exists(null) ? fallback : null;
 }
 
+// All hwmon temperature sensors, keyed by "chip:label" so a choice survives
+// reboots (hwmon numbers do not). prefs.js builds the same ids.
+let _sensorPaths = new Map();
+
+async function discoverSensors() {
+    const paths = new Map();
+    try {
+        const base = Gio.File.new_for_path('/sys/class/hwmon');
+        const enumerator = base.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+        const names = [];
+        let info;
+        while ((info = enumerator.next_file(null)) !== null)
+            names.push(info.get_name());
+        enumerator.close(null);
+        names.sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+
+        for (const hwmon of names) {
+            const dir = `/sys/class/hwmon/${hwmon}`;
+            const chip = (await readFileAsync(`${dir}/name`))?.trim();
+            if (!chip)
+                continue;
+            for (let i = 1; i <= 32; i++) {
+                const input = `${dir}/temp${i}_input`;
+                if (!Gio.File.new_for_path(input).query_exists(null))
+                    continue;
+                const label = (await readFileAsync(`${dir}/temp${i}_label`))?.trim() || `temp${i}`;
+                let id = `${chip}:${label}`;
+                for (let n = 2; paths.has(id); n++)
+                    id = `${chip}:${label}#${n}`;
+                paths.set(id, input);
+            }
+        }
+    } catch {
+        // hwmon unavailable
+    }
+    _sensorPaths = paths;
+}
+
 async function getCpuTemperature() {
-    if (!_cpuTempPath)
+    return readTemperature(_cpuTempPath);
+}
+
+async function readTemperature(path) {
+    if (!path)
         return null;
 
-    const raw = await readFileAsync(_cpuTempPath);
+    const raw = await readFileAsync(path);
     if (!raw)
         return null;
 
@@ -514,6 +556,9 @@ const THRESHOLD_STATES = [
     {max: 79, color: '#f4b24d'},
     {max: 100, color: '#ff6b6b'},
 ];
+// Temperatures in Celsius at which the temperature item turns yellow and red.
+const TEMP_WARNING_C = 70;
+const TEMP_CRITICAL_C = 85;
 const MONOCHROME_DARK_COLOR = '#deddda';
 const MONOCHROME_LIGHT_COLOR = '#3d3846';
 
@@ -538,6 +583,7 @@ const THEME_ICON_FALLBACK = {
     gpu: 'video-display-symbolic',
     disk: 'drive-harddisk-symbolic',
     network: 'network-wired-symbolic',
+    temp: 'temperature-symbolic',
     upload: 'go-up-symbolic',
     download: 'go-down-symbolic',
 };
@@ -586,8 +632,9 @@ const PANEL_ITEMS = {
     disk: {setting: 'disk', icon: 'disk', bar: true},
     upload: {setting: 'network', icon: 'upload', bar: false},
     download: {setting: 'network', icon: 'download', bar: false},
+    temp: {setting: 'temp', icon: 'temp', bar: false, fixedScale: true},
 };
-const PANEL_ORDER = ['cpu', 'ram', 'swap', 'gpu', 'disk', 'upload', 'download'];
+const PANEL_ORDER = ['cpu', 'temp', 'ram', 'swap', 'gpu', 'disk', 'upload', 'download'];
 
 function getPanelLabel(key) {
     return {
@@ -598,6 +645,7 @@ function getPanelLabel(key) {
         disk: _('Disk'),
         upload: _('UP'),
         download: _('DOWN'),
+        temp: _('TEMP'),
     }[key];
 }
 
@@ -609,7 +657,9 @@ const INDICATOR_SETTINGS = [
     ]),
     ...['upload', 'download'].flatMap(key => [
         `${key}-color`, `panel-${key}-icon-color`, `panel-${key}-value-color`, `panel-${key}-graph-color`,
-    ]), 'panel-show-dividers',
+    ]),
+    'show-temp', 'temp-sensor', 'panel-temp-display', 'temp-color',
+    'panel-temp-icon-color', 'panel-temp-value-color', 'panel-temp-graph-color', 'panel-show-dividers',
     'network-units', 'temperature-unit',
     'show-cpu', 'show-gpu', 'show-ram', 'show-swap', 'show-disk', 'show-network',
     'popup-show-cpu', 'popup-show-thermal', 'popup-show-ram', 'popup-show-gpu',
@@ -827,6 +877,9 @@ class Indicator extends PanelMenu.Button {
         this._buildPopup();
         this._settingsChangedIds = INDICATOR_SETTINGS.map(key =>
             this._settings.connect(`changed::${key}`, () => {
+                // Readings from the previous sensor do not belong on the graph.
+                if (key === 'temp-sensor')
+                    this._groups.temp.graph._history = [];
                 this._syncVisibility();
                 if (this._lastData)
                     this.update(this._lastData);
@@ -880,7 +933,7 @@ class Indicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
         }));
         const inlineBar = def.bar ? makeUsageBar(4, true) : null;
-        const graph = makePanelGraph(def.bar);
+        const graph = makePanelGraph(def.bar || def.fixedScale);
         row.add_child(icon);
         row.add_child(label);
         row.add_child(value);
@@ -1192,6 +1245,15 @@ class Indicator extends PanelMenu.Button {
         this._applyPanelColor(this._groups.disk, disk ? disk.diskPct : null);
         this._applyPanelColor(this._groups.upload, 0);
         this._applyPanelColor(this._groups.download, 0);
+        const temp = data.sensorTemp;
+        this._groups.temp.value.set_text(this._formatTemp(temp));
+        // Temperatures have their own yellow and red points; map them onto
+        // the usage thresholds.
+        let level = null;
+        if (temp !== null)
+            level = temp >= TEMP_CRITICAL_C ? 90 : temp >= TEMP_WARNING_C ? 65 : 0;
+        this._applyPanelColor(this._groups.temp, level);
+        this._pushGraph(this._groups.temp, temp);
         if (net) {
             this._groups.upload.value.set_text(_formatSpeed(net.upKB, this._settings));
             this._groups.download.value.set_text(_formatSpeed(net.downKB, this._settings));
@@ -1264,6 +1326,14 @@ class Indicator extends PanelMenu.Button {
             this._systemRows.hostname.set_text(system.hostname);
         }
         this._syncVisibility();
+    }
+
+    _formatTemp(celsius) {
+        if (celsius === null || celsius === undefined)
+            return '—';
+        return this._settings.get_string('temperature-unit') === 'fahrenheit'
+            ? `${Math.round(celsius * 9 / 5 + 32)}°F`
+            : `${celsius}°C`;
     }
 
     _formatCpuTemp(cpuTemp) {
@@ -1400,7 +1470,7 @@ export default class SysMonExtension extends Extension {
             this._settings.connect(`changed::${key}`, () => this._rebuildIndicators()));
         this._rebuildIndicators();
 
-        await Promise.all([detectGpu(), discoverCpuTempSensor()]);
+        await Promise.all([detectGpu(), discoverCpuTempSensor(), discoverSensors()]);
         if (!this._active)
             return;
         this._gpuPct = 0;
@@ -1455,6 +1525,12 @@ export default class SysMonExtension extends Extension {
         this._startTimer();
     }
 
+    _getSensorTemperature() {
+        const id = this._settings.get_string('temp-sensor');
+        // An unknown id (removed hardware) falls back to the CPU sensor.
+        return readTemperature(_sensorPaths.get(id) ?? _cpuTempPath);
+    }
+
     _tick() {
         if (!this._active || this._tickInProgress)
             return;
@@ -1467,8 +1543,9 @@ export default class SysMonExtension extends Extension {
             getNetSpeed(),
             getDiskInfo(),
             getSystemInfo(),
-        ]).then(([cpu, cpuTemp, mem, net, disk, system]) => {
-            const payload = {cpu, cpuTemp, mem, net, disk, system};
+            this._getSensorTemperature(),
+        ]).then(([cpu, cpuTemp, mem, net, disk, system, sensorTemp]) => {
+            const payload = {cpu, cpuTemp, mem, net, disk, system, sensorTemp};
 
             if (_gpuType !== 'none') {
                 return getGpuPercent().then(gpu => {
@@ -1522,6 +1599,7 @@ export default class SysMonExtension extends Extension {
         _prevDiskIo = null;
         _diskError = null;
         _cpuTempPath = null;
+        _sensorPaths = new Map();
         _gpuType = null;
         _gpuPath = null;
         _gpuError = null;

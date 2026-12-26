@@ -1,6 +1,7 @@
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -67,12 +68,56 @@ function addColorGroup(page, settings, key, title, dependsOn) {
     const choices = [['item', _('This color')], ['gyr', _('This color, yellow, red')], ['text', _('Text color')]]
         .filter(([value]) => !network || value !== 'gyr');
     const parts = [['icon', _('Icon or label')], ['value', _('Value')],
-        network ? ['graph', _('Graph')] : ['bar', _('Usage bar or graph')]];
+        network || key === 'temp' ? ['graph', _('Graph')] : ['bar', _('Usage bar or graph')]];
     for (const [part, partTitle] of parts)
         rows.push(addStringRow(group, settings, `panel-${key}-${part}-color`, partTitle, null, choices));
     for (const row of rows)
         settings.bind(dependsOn, row, 'sensitive', Gio.SettingsBindFlags.GET);
     page.add(group);
+}
+
+function readText(path) {
+    try {
+        const [ok, bytes] = GLib.file_get_contents(path);
+        return ok ? new TextDecoder().decode(bytes).trim() : '';
+    } catch {
+        return '';
+    }
+}
+
+// Temperature sensors as combo choices. The ids match those in extension.js.
+function getSensorChoices() {
+    const choices = [['auto', _('Automatic (CPU)')]];
+    const names = [];
+    try {
+        const dir = GLib.Dir.open('/sys/class/hwmon', 0);
+        let name;
+        while ((name = dir.read_name()) !== null)
+            names.push(name);
+        dir.close();
+    } catch {
+        return choices;
+    }
+    names.sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
+
+    const ids = new Set();
+    for (const hwmon of names) {
+        const path = `/sys/class/hwmon/${hwmon}`;
+        const chip = readText(`${path}/name`);
+        if (!chip)
+            continue;
+        for (let i = 1; i <= 32; i++) {
+            if (!GLib.file_test(`${path}/temp${i}_input`, GLib.FileTest.EXISTS))
+                continue;
+            const label = readText(`${path}/temp${i}_label`) || `temp${i}`;
+            let id = `${chip}:${label}`;
+            for (let n = 2; ids.has(id); n++)
+                id = `${chip}:${label}#${n}`;
+            ids.add(id);
+            choices.push([id, id.replace(':', ' – ')]);
+        }
+    }
+    return choices;
 }
 
 function getDisplayChoices() {
@@ -206,7 +251,7 @@ export default class SysMonPreferences extends ExtensionPreferences {
         globalPage.add(panelGroup);
 
         // The panel options only matter while at least one item is in the panel.
-        const panelKeys = ['show-cpu', 'show-gpu', 'show-ram', 'show-swap', 'show-disk', 'show-network'];
+        const panelKeys = ['show-cpu', 'show-gpu', 'show-ram', 'show-swap', 'show-disk', 'show-network', 'show-temp'];
         const syncPanelRows = () => {
             const any = panelKeys.some(key => settings.get_boolean(key));
             readoutRow.sensitive = any;
@@ -245,6 +290,12 @@ export default class SysMonPreferences extends ExtensionPreferences {
             ['switch', 'popup-show-swap', _('Popup details'), _('Show swap usage in the popup.')],
         ]);
         addColorGroup(swapPage, settings, 'swap', _('Colors'), 'show-swap');
+        const tempPage = addResourcePage(window, settings, _('Temperature'), 'temperature-symbolic', [
+            ['switch', 'show-temp', _('Panel indicator'), _('Show a temperature in the panel. With yellow and red colors, it turns yellow at 70 °C and red at 85 °C.')],
+            ['combo', 'temp-sensor', _('Sensor'), _('Choose which temperature to show.'), getSensorChoices(), 'show-temp'],
+            display('temp'),
+        ]);
+        addColorGroup(tempPage, settings, 'temp', _('Colors'), 'show-temp');
         const networkPage = addResourcePage(window, settings, _('Network'), 'network-wired-symbolic', [
             ['switch', 'show-network', _('Panel indicator'), _('Show upload and download speeds in the panel.')],
             display('network'),

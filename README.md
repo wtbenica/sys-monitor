@@ -200,6 +200,7 @@ Open **Extensions → System Monitor → Settings** to customize:
 | Display mode | Show on the primary panel or all Dash to Panel panels (falls back to primary if unavailable) | Primary display |
 | Open preferences on right-click | Open the settings window from the panel indicator | Enabled |
 | Monochrome mode | Use one neutral color and ignore the color settings | Disabled |
+| Temperature item | Show a chosen hardware temperature sensor in the panel (yellow at 70 °C and red at 85 °C when selected) | Disabled |
 | Color (per item) | Colour of each measurement, plus upload and download; used in the popup and panel | One per item |
 | Icon, value, bar/graph colouring (per item) | The item's colour, the item's colour turning yellow then red by usage (not for network), or the panel text colour | Item colour |
 | Readout | What the panel shows for each measurement: value, usage bar, value and bar, graph over time, or value and graph | Value |
