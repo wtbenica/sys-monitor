@@ -942,10 +942,12 @@ class Indicator extends PanelMenu.Button {
         row.add_child(graph);
         box.add_child(row);
 
-        // A bar under the row, as wide as the row.
-        const underBar = def.bar ? makeUsageBar(3) : null;
-        if (underBar)
-            box.add_child(underBar);
+        // A bar under the row, as wide as the row. Items without a usage bar
+        // get an invisible one, so every item's text sits at the same height.
+        const underBar = makeUsageBar(3);
+        if (!def.bar)
+            underBar.opacity = 0;
+        box.add_child(underBar);
         item.add_child(box);
 
         const group = {key, def, item, divider, row, icon, label, value, inlineBar, underBar, graph, color: null};
@@ -1370,7 +1372,7 @@ class Indicator extends PanelMenu.Button {
                 }
                 break;
             case 'value-bar':
-                underBar = group.def.bar;
+                underBar = true;
                 break;
             case 'graph':
                 showValue = false;
@@ -1383,8 +1385,7 @@ class Indicator extends PanelMenu.Button {
             group.value.visible = showValue;
             if (group.inlineBar)
                 group.inlineBar.visible = inlineBar;
-            if (group.underBar)
-                group.underBar.visible = underBar;
+            group.underBar.visible = underBar;
             group.graph.visible = graph;
             group.divider.visible = showDividers && anyBefore;
             anyBefore = anyBefore || visible;
