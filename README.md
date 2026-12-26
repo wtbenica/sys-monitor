@@ -137,7 +137,7 @@ class node_gnome_shell,node_nvidia_cli toneIndigo
 
 | Color | Threshold | Meaning |
 |-------|-----------|---------|
-| 🟢 Green | < 60% | Normal usage |
+| The item's own color | < 60% | Normal usage |
 | 🟡 Orange | 60-79% | Warning level |
 | 🔴 Red | 80%+ | Critical usage |
 
@@ -201,7 +201,7 @@ Open **Extensions → System Monitor → Settings** to customize:
 | Open preferences on right-click | Open the settings window from the panel indicator | Enabled |
 | Monochrome mode | Use one neutral color and ignore the color settings | Disabled |
 | Color (per item) | Colour of each measurement, plus upload and download; used in the popup and panel | One per item |
-| Icon, value, bar/graph colouring (per item) | The item's colour, green/yellow/red by usage (not for network), or the panel text colour | Item colour |
+| Icon, value, bar/graph colouring (per item) | The item's colour, the item's colour turning yellow then red by usage (not for network), or the panel text colour | Item colour |
 | Readout | What the panel shows for each measurement: value, usage bar, value and bar, graph over time, or value and graph | Value |
 | Show dividers | Draw a thin line between panel items | Enabled |
 | Panel display (per item) | Show each item as an icon, text, or both | Icon |

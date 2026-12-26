@@ -64,7 +64,7 @@ function addColorGroup(page, settings, key, title, dependsOn) {
     const group = new Adw.PreferencesGroup({title});
     const rows = [addColorRow(group, settings, `${key}-color`, _('Color'),
         _('Used in the popup and wherever a part below is set to this color.'))];
-    const choices = [['item', _('This color')], ['gyr', _('Green, yellow, red')], ['text', _('Text color')]]
+    const choices = [['item', _('This color')], ['gyr', _('This color, yellow, red')], ['text', _('Text color')]]
         .filter(([value]) => !network || value !== 'gyr');
     const parts = [['icon', _('Icon or label')], ['value', _('Value')],
         network ? ['graph', _('Graph')] : ['bar', _('Usage bar or graph')]];

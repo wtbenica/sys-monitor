@@ -740,8 +740,8 @@ msgid "This color"
 msgstr "Este color"
 
 #: prefs.js
-msgid "Green, yellow, red"
-msgstr "Verde, amarillo, rojo"
+msgid "This color, yellow, red"
+msgstr "Este color, amarillo, rojo"
 
 #: prefs.js
 msgid "Text color"

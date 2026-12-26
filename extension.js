@@ -508,15 +508,14 @@ async function getCpuTemperature() {
 
 // ── Colors ─────────────────────────────────────────────────────────────────
 
+// A null colour means the item's own colour.
 const THRESHOLD_STATES = [
-    {max: 59, color: '#8bd889'},
+    {max: 59, color: null},
     {max: 79, color: '#f4b24d'},
     {max: 100, color: '#ff6b6b'},
 ];
 const MONOCHROME_DARK_COLOR = '#deddda';
 const MONOCHROME_LIGHT_COLOR = '#3d3846';
-
-// Each item's own color, used when threshold coloring is off.
 
 // Main.getStyleVariant() is GNOME 46+; 45 has no light shell style
 function getMonochromeColor() {
@@ -962,7 +961,7 @@ class Indicator extends PanelMenu.Button {
         if (mode === 'text')
             return null;
         if (mode === 'gyr' && pct !== null)
-            return getThresholdColor(pct);
+            return getThresholdColor(pct) ?? this._itemColor(key);
         return this._itemColor(key);
     }
 
