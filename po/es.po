@@ -798,3 +798,7 @@ msgstr "Sensor"
 #: prefs.js
 msgid "Choose which temperature to show."
 msgstr "Elige qué temperatura mostrar."
+
+#: prefs.js
+msgid "Original project by talhasiddique7"
+msgstr "Proyecto original de talhasiddique7"

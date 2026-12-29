@@ -326,11 +326,9 @@ export default class SysMonPreferences extends ExtensionPreferences {
         aboutPage.add(detailsGroup);
 
         const linksGroup = new Adw.PreferencesGroup({title: _('Project links')});
-        addLinkRow(linksGroup, _('GitHub repository'),
-            'https://github.com/talhasiddique7/sys-monitor', 'text-x-generic-symbolic');
-        addLinkRow(linksGroup, _('GNOME Extensions page'), metadata.url, 'web-browser-symbolic');
-        addLinkRow(linksGroup, _('Maintainer'),
-            'https://github.com/talhasiddique7', 'avatar-default-symbolic');
+        addLinkRow(linksGroup, _('GitHub repository'), metadata.url, 'text-x-generic-symbolic');
+        addLinkRow(linksGroup, _('Original project by talhasiddique7'),
+            'https://github.com/talhasiddique7/sys-monitor', 'avatar-default-symbolic');
         aboutPage.add(linksGroup);
         window.add(aboutPage);
     }

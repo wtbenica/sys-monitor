@@ -10,39 +10,7 @@
       <default>false</default>
       <summary>Use monochrome indicators</summary>
     </key>
-    <key name="compact-mode" type="b">
-      <default>false</default>
-      <summary>Use a compact panel and popup layout</summary>
-    </key>
-    <key name="pill-style" type="b">
-      <default>false</default>
-      <summary>Use the compact glass pill panel style</summary>
-    </key>
-    <key name="popup-size" type="s">
-      <default>'large'</default>
-      <summary>Popup widget size</summary>
-    </key>
     <!-- Keep this key for extension code already loaded in the current Shell session. -->
-    <key name="quick-actions-icon-only" type="b">
-      <default>false</default>
-      <summary>Legacy Quick Actions display setting</summary>
-    </key>
-    <key name="theme" type="s">
-      <default>'auto'</default>
-      <summary>Popup theme</summary>
-    </key>
-    <key name="blur" type="b">
-      <default>true</default>
-      <summary>Enable translucent glass blur styling</summary>
-    </key>
-    <key name="blur-strength" type="i">
-      <default>36</default>
-      <summary>Glass blur strength</summary>
-    </key>
-    <key name="accent-color" type="s">
-      <default>'#34d3a3'</default>
-      <summary>Accent color</summary>
-    </key>
     <key name="network-units" type="s">
       <default>'auto'</default>
       <summary>Network speed units</summary>
@@ -62,14 +30,6 @@
     <key name="open-preferences-on-right-click" type="b">
       <default>true</default>
       <summary>Open preferences when right-clicking the panel indicator</summary>
-    </key>
-    <key name="panel-show-values" type="b">
-      <default>true</default>
-      <summary>Show metric values in the panel</summary>
-    </key>
-    <key name="panel-threshold-colors" type="b">
-      <default>true</default>
-      <summary>Color panel values by usage level</summary>
     </key>
     <key name="cpu-color" type="s">
       <default>'#34aaf5'</default>
@@ -274,10 +234,6 @@
       <default>'icon'</default>
       <summary>Show the network item as an icon, text, or both</summary>
       <description>One of icon, text or both.</description>
-    </key>
-    <key name="panel-text-labels" type="b">
-      <default>false</default>
-      <summary>Use text labels instead of panel icons</summary>
     </key>
     <key name="show-cpu" type="b">
       <default>true</default>

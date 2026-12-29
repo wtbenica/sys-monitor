@@ -3,41 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UUID="$(jq -r '.uuid' "$ROOT_DIR/metadata.json")"
-VARIANT="${1:-}"
-
-if [[ -z "$VARIANT" ]]; then
-    if ! SHELL_VERSION_OUTPUT="$(gnome-shell --version 2>&1)"; then
-        echo "ERROR: could not detect the GNOME Shell version." >&2
-        echo "Ensure gnome-shell is installed or pass gnome40-44/gnome45-51 explicitly." >&2
-        exit 1
-    fi
-
-    if [[ "$SHELL_VERSION_OUTPUT" =~ GNOME[[:space:]]Shell[[:space:]]([0-9]+)([.]|$) ]]; then
-        SHELL_MAJOR="${BASH_REMATCH[1]}"
-    else
-        echo "ERROR: could not parse GNOME Shell version: ${SHELL_VERSION_OUTPUT}" >&2
-        exit 1
-    fi
-
-    case "$SHELL_MAJOR" in
-        40|41|42|43|44) VARIANT="gnome40-44" ;;
-        45|46|47|48|49|50|51) VARIANT="gnome45-51" ;;
-        *)
-            echo "ERROR: GNOME Shell ${SHELL_MAJOR} is not supported (supported versions: 40-51)." >&2
-            exit 1
-            ;;
-    esac
-fi
-
-case "$VARIANT" in
-    gnome40-44|gnome45-51) ;;
-    *)
-        echo "ERROR: unknown variant: ${VARIANT} (expected gnome40-44 or gnome45-51)." >&2
-        exit 1
-        ;;
-esac
-
-ZIP="$ROOT_DIR/dist/${UUID}-${VARIANT}.shell-extension.zip"
+ZIP="$ROOT_DIR/dist/${UUID}.shell-extension.zip"
 EXT_DIR="$HOME/.local/share/gnome-shell/extensions/$UUID"
 
 for command in glib-compile-schemas gnome-extensions gsettings; do
@@ -49,15 +15,15 @@ done
 
 if [[ ! -f "$ZIP" ]]; then
     echo "ERROR: zip not found: $ZIP" >&2
-    echo "Run: make pack-dual" >&2
+    echo "Run: make zip" >&2
     exit 1
 fi
 
-echo "==> Install variant: $VARIANT"
+echo "==> Install ${UUID}"
 gnome-extensions disable "$UUID" 2>/dev/null || true
 rm -rf "$HOME/.local/share/gnome-shell/extension-updates/$UUID" 2>/dev/null || true
 if ! gnome-extensions install --force "$ZIP"; then
-    echo "ERROR: GNOME Shell could not install the ${VARIANT} extension bundle." >&2
+    echo "ERROR: GNOME Shell could not install the extension bundle." >&2
     exit 1
 fi
 
@@ -90,14 +56,14 @@ if gnome-extensions enable "$UUID" >/dev/null 2>&1; then
         exit 1
     fi
     if [[ "$STATE" != "ACTIVE" ]]; then
-        echo "ERROR: ${VARIANT} was installed, but GNOME Shell reports state '${STATE:-unknown}'." >&2
+        echo "ERROR: The extension was installed, but GNOME Shell reports state '${STATE:-unknown}'." >&2
         echo "The current Shell session may still have the previously loaded extension code." >&2
         echo "Start a fresh GNOME session, then check: gnome-extensions info ${UUID}" >&2
         exit 1
     fi
 else
     if gnome-extensions info "$UUID" >/dev/null 2>&1; then
-        echo "ERROR: ${VARIANT} was installed, but the extension could not be enabled." >&2
+        echo "ERROR: The extension was installed, but the extension could not be enabled." >&2
         echo "Run 'gnome-extensions enable ${UUID}' from an active GNOME session." >&2
         exit 1
     fi

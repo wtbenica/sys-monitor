@@ -13,7 +13,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 cd "$ROOT_DIR"
 xgettext --from-code=UTF-8 --language=JavaScript --keyword=_ -o "$TMP_DIR/source.pot" \
-    extension.js prefs.js extensionLegacy.js prefsLegacy.js
+    extension.js prefs.js
 
 failed=0
 shopt -s nullglob
